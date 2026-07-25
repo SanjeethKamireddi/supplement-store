@@ -1,0 +1,807 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import {
+  ShoppingCart, Plus, Minus, X, Trash2, Search, ArrowRight,
+  Settings, Pencil, Package, Send, Check, ChevronLeft, Flame,
+  Image as ImageIcon, LogOut, User, Lock, Tag,
+} from "lucide-react";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import { auth, authEnabled } from "./firebase";
+import { api, uploadImage } from "./api";
+import SignIn from "./SignIn";
+import "./styles.css";
+
+const BRAND = "IRONFUEL";
+const INR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+export default function App() {
+  const [products, setProducts] = useState(null);
+  const [config, setConfig] = useState({ razorpayEnabled: false, razorpayKeyId: "" });
+  const [err, setErr] = useState("");
+  const [cart, setCart] = useState({});
+  const [view, setView] = useState("shop");
+  const [active, setActive] = useState(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkout, setCheckout] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState("All");
+  const [banner, setBanner] = useState([]);
+
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef();
+
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2200);
+  };
+
+  // auth
+  const [me, setMe] = useState({ signedIn: false, role: "GUEST", email: "" });
+  const [signInOpen, setSignInOpen] = useState(false);
+
+  const load = () => {
+    api.listProducts().then(setProducts).catch((e) => setErr(e.message));
+    api.listActiveCoupons().then(setBanner).catch(() => {});
+  };
+
+  useEffect(() => {
+    load();
+    api.getConfig().then(setConfig).catch(() => {});
+  }, []);
+
+  // React to sign-in / sign-out, then ask the server who we are.
+  useEffect(() => {
+    if (!authEnabled) return;
+    return onAuthStateChanged(auth, async (u) => {
+      if (!u) {
+        setMe({ signedIn: false, role: "GUEST", email: "" });
+        setView("shop");
+        return;
+      }
+      try { setMe(await api.me()); }
+      catch { setMe({ signedIn: false, role: "GUEST", email: "" }); }
+    });
+  }, []);
+
+  const cartItems = useMemo(() => {
+    if (!products) return [];
+    return Object.entries(cart)
+      .map(([id, qty]) => ({ ...products.find((p) => p.id === id), qty }))
+      .filter((x) => x.id);
+  }, [cart, products]);
+  const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
+  const cartTotal = cartItems.reduce((a, x) => a + x.price * x.qty, 0);
+
+  const addToCart = (id, qty = 1) => {
+    setCart((c) => ({ ...c, [id]: (c[id] || 0) + qty }));
+    const p = products?.find((x) => x.id === id);
+    showToast(p ? `${p.name} — added to cart` : "Added to cart");
+  };
+  const setQty = (id, qty) =>
+    setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[id]; else n[id] = qty; return n; });
+
+  const cats = products
+    ? ["All", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))]
+    : ["All"];
+  const shown = (products || []).filter(
+    (p) => (cat === "All" || p.category === cat) &&
+      ((p.name || "") + (p.shortDesc || "")).toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <div className="ff-root">
+      <header className="ff-header">
+        <div className="ff-logo"><Flame size={20} /> <span>{BRAND}</span></div>
+        <div className="ff-header-actions">
+          {(me.role === "OWNER" || !authEnabled) && (
+            <button className="ff-ghost" onClick={() => setView(view === "admin" ? "shop" : "admin")}>
+              {view === "admin"
+                ? <><ChevronLeft size={16} /> Store</>
+                : <><Settings size={16} /> Dashboard</>}
+            </button>
+          )}
+          {authEnabled && (me.signedIn
+            ? <button className="ff-ghost" onClick={() => signOut(auth)}><LogOut size={16} /> Sign out</button>
+            : <button className="ff-ghost" onClick={() => setSignInOpen(true)}><User size={16} /> Sign in</button>)}
+          {view !== "admin" && (
+            <button className="ff-cart-btn" onClick={() => setCartOpen(true)}>
+              <ShoppingCart size={18} />
+              {cartCount > 0 && <span className="ff-badge">{cartCount}</span>}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {view === "shop" ? (
+        <>
+          {banner.length > 0 && (
+            <div className="ff-banner">
+              <Tag size={15} />
+              <span>
+                {banner.map((c) =>
+                  `${c.code} — ${c.type === "FLAT" ? `₹${c.value} off` : `${c.value}% off`}` +
+                  (c.minOrder > 0 ? ` on orders over ₹${c.minOrder}` : " on all products")
+                ).join("   ·   ")}
+              </span>
+            </div>
+          )}
+          <Hero onShop={() => document.getElementById("grid")?.scrollIntoView({ behavior: "smooth" })} />
+          <main id="grid" className="ff-wrap">
+            <div className="ff-toolbar">
+              <div className="ff-cats">
+                {cats.map((c) => (
+                  <button key={c} className={"ff-chip" + (cat === c ? " on" : "")} onClick={() => setCat(c)}>{c}</button>
+                ))}
+              </div>
+              <label className="ff-search">
+                <Search size={16} />
+                <input placeholder="Search supplements" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+            </div>
+            {err && <p className="ff-empty">Couldn't load products — is the API running? ({err})</p>}
+            {!products && !err && <p className="ff-empty">Loading…</p>}
+            <div className="ff-grid">
+              {shown.map((p) => (
+                <ProductCard key={p.id} p={p} onOpen={() => setActive(p)} onAdd={() => addToCart(p.id)} />
+              ))}
+            </div>
+            {products && shown.length === 0 && <p className="ff-empty">Nothing here yet.</p>}
+          </main>
+          <footer className="ff-foot">{BRAND} · Orders go straight to the store's WhatsApp</footer>
+        </>
+      ) : (
+        <Admin onChanged={load} />
+      )}
+
+      {active && (
+        <ProductModal p={active} onClose={() => setActive(null)}
+          onAdd={(qty) => { addToCart(active.id, qty); setActive(null); setCartOpen(true); }} />
+      )}
+      {cartOpen && (
+        <CartDrawer items={cartItems} total={cartTotal} onClose={() => setCartOpen(false)}
+          onQty={setQty} onCheckout={() => { setCartOpen(false); setCheckout(true); }} />
+      )}
+      {checkout && (
+        <Checkout items={cartItems} total={cartTotal} config={config}
+          onClose={() => setCheckout(false)} onDone={() => { setCart({}); setCheckout(false); }} />
+      )}
+      {signInOpen && <SignIn onClose={() => setSignInOpen(false)} />}
+      {toast && (
+        <div className="ff-toast" role="status" aria-live="polite">
+          <Check size={16} /> {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Hero({ onShop }) {
+  return (
+    <section className="ff-hero">
+      <div className="ff-hero-grid" />
+      <div className="ff-hero-inner">
+        <p className="ff-eyebrow">Tested · Sealed · Delivered</p>
+        <h1 className="ff-h1">FUEL<br /><span>THE WORK.</span></h1>
+        <p className="ff-lede">Protein, creatine and pre-workout with nothing to hide. Every label is the whole label.</p>
+        <button className="ff-cta" onClick={onShop}>Shop the range <ArrowRight size={18} /></button>
+      </div>
+      <div className="ff-hero-panel">
+        <div className="np">
+          <div className="np-title">Supplement Facts</div>
+          <div className="np-rule thick" />
+          <div className="np-row big"><span>Serving Size</span><span>1 scoop</span></div>
+          <div className="np-rule" />
+          <div className="np-row"><span><b>Protein</b></span><span><b>24 g</b></span></div>
+          <div className="np-rule" />
+          <div className="np-row"><span>Creatine</span><span>3 g</span></div>
+          <div className="np-rule" />
+          <div className="np-row"><span>Caffeine</span><span>200 mg</span></div>
+          <div className="np-rule thick" />
+          <div className="np-foot">No proprietary blends. Ever.</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProductCard({ p, onOpen, onAdd }) {
+  const [added, setAdded] = useState(false);
+
+  const handleAdd = () => {
+    onAdd();
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1400);
+  };
+
+  return (
+    <article className="ff-card">
+      <button className="ff-card-img" onClick={onOpen} aria-label={`View ${p.name}`}>
+        <img src={p.imageUrl} alt={p.name} onError={(e) => (e.currentTarget.style.opacity = 0)} />
+        {p.category && <span className="ff-tag">{p.category}</span>}
+      </button>
+      <div className="ff-card-body">
+        <h3 onClick={onOpen}>{p.name}</h3>
+        <p className="ff-card-desc">{p.shortDesc}</p>
+        <div className="ff-card-foot">
+          <span className="ff-price">{INR(p.price)}</span>
+          <button className={"ff-add" + (added ? " done" : "")} onClick={handleAdd}>
+            {added ? <><Check size={16} /> Added</> : <><Plus size={16} /> Add</>}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ProductModal({ p, onClose, onAdd }) {
+  const [qty, setQty] = useState(1);
+  const macros = p.macros || [];
+  return (
+    <Overlay onClose={onClose}>
+      <div className="ff-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="ff-close" onClick={onClose}><X size={18} /></button>
+        <div className="ff-modal-grid">
+          <div className="ff-modal-img"><img src={p.imageUrl} alt={p.name} /></div>
+          <div className="ff-modal-info">
+            {p.category && <span className="ff-tag dark">{p.category}</span>}
+            <h2>{p.name}</h2>
+            <p className="ff-long">{p.longDesc || p.shortDesc}</p>
+            {macros.length > 0 && (
+              <div className="np small">
+                <div className="np-title">Supplement Facts</div>
+                <div className="np-rule thick" />
+                {macros.map((m, i) => (
+                  <React.Fragment key={i}>
+                    <div className="np-row"><span>{m.label}</span><span>{m.value}</span></div>
+                    {i < macros.length - 1 && <div className="np-rule" />}
+                  </React.Fragment>
+                ))}
+                <div className="np-rule thick" />
+              </div>
+            )}
+            <div className="ff-modal-buy">
+              <div className="ff-stepper">
+                <button onClick={() => setQty((q) => Math.max(1, q - 1))}><Minus size={16} /></button>
+                <span>{qty}</span>
+                <button onClick={() => setQty((q) => q + 1)}><Plus size={16} /></button>
+              </div>
+              <button className="ff-cta full" onClick={() => onAdd(qty)}>Add to cart — {INR(p.price * qty)}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+
+function CartDrawer({ items, total, onClose, onQty, onCheckout }) {
+  return (
+    <Overlay onClose={onClose} align="right">
+      <aside className="ff-drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="ff-drawer-head">
+          <h2>Your cart</h2>
+          <button className="ff-close static" onClick={onClose}><X size={18} /></button>
+        </div>
+        {items.length === 0 ? (
+          <div className="ff-drawer-empty"><Package size={40} /><p>Cart's empty. Go add some fuel.</p></div>
+        ) : (
+          <>
+            <div className="ff-drawer-items">
+              {items.map((it) => (
+                <div className="ff-line" key={it.id}>
+                  <img src={it.imageUrl} alt="" />
+                  <div className="ff-line-mid">
+                    <p className="ff-line-name">{it.name}</p>
+                    <p className="ff-line-price">{INR(it.price)}</p>
+                    <div className="ff-stepper sm">
+                      <button onClick={() => onQty(it.id, it.qty - 1)}><Minus size={14} /></button>
+                      <span>{it.qty}</span>
+                      <button onClick={() => onQty(it.id, it.qty + 1)}><Plus size={14} /></button>
+                    </div>
+                  </div>
+                  <button className="ff-line-del" onClick={() => onQty(it.id, 0)}><Trash2 size={16} /></button>
+                </div>
+              ))}
+            </div>
+            <div className="ff-drawer-foot">
+              <div className="ff-total"><span>Total</span><span>{INR(total)}</span></div>
+              <button className="ff-cta full" onClick={onCheckout}>Checkout <ArrowRight size={16} /></button>
+            </div>
+          </>
+        )}
+      </aside>
+    </Overlay>
+  );
+}
+
+function Checkout({ items, total, config, onClose, onDone }) {
+  const [f, setF] = useState({ customerName: "", phone: "", address: "", city: "", pincode: "", note: "" });
+  const [state, setState] = useState("form");      // form | sending | done | error
+  const [msg, setMsg] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [applied, setApplied] = useState(null);    // { code, discount, total }
+  const [cpErr, setCpErr] = useState("");
+
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const valid = f.customerName && f.phone.length >= 10 && f.address && f.city && f.pincode.length >= 5;
+  const lines = () => items.map((it) => ({ productId: it.id, qty: it.qty }));
+  const payable = applied ? applied.total : total;
+
+  const applyCoupon = async () => {
+    setCpErr("");
+    try { setApplied(await api.validateCoupon(coupon, lines())); }
+    catch (e) { setApplied(null); setCpErr(e.message || "Invalid coupon"); }
+  };
+
+  const placeCOD = async () => {
+    setState("sending");
+    try {
+      await api.placeOrder({ ...f, paymentMethod: "COD", couponCode: applied?.code, items: lines() });
+      setState("done");
+    } catch (e) { setMsg(e.message); setState("error"); }
+  };
+
+  const payOnline = async () => {
+    setState("sending");
+    try {
+      const po = await api.createPaymentOrder(lines(), applied?.code);
+      const rzp = new window.Razorpay({
+        key: po.keyId,
+        amount: po.amount,
+        currency: po.currency,
+        name: BRAND,
+        description: "Supplement order",
+        order_id: po.razorpayOrderId,
+        prefill: { name: f.customerName, contact: f.phone },
+        theme: { color: "#FF5C1A" },
+        modal: { ondismiss: () => setState("form") },
+        handler: async (resp) => {
+          try {
+            await api.placeOrder({
+              ...f,
+              paymentMethod: "ONLINE",
+              couponCode: applied?.code,
+              razorpayOrderId: resp.razorpay_order_id,
+              razorpayPaymentId: resp.razorpay_payment_id,
+              razorpaySignature: resp.razorpay_signature,
+              items: lines(),
+            });
+            setState("done");
+          } catch (e) { setMsg(e.message); setState("error"); }
+        },
+      });
+      rzp.on("payment.failed", (r) => { setMsg(r.error?.description || "Payment failed"); setState("error"); });
+      rzp.open();
+    } catch (e) { setMsg(e.message); setState("error"); }
+  };
+
+  const online = config?.razorpayEnabled;
+
+  const waLink = () => {
+    const num = config?.whatsappNumber;
+    if (!num) return "";
+    const lines_ = items.map((it) => `• ${it.qty} × ${it.name} — ${INR(it.price * it.qty)}`).join("\n");
+    const text =
+      `*New order — ${BRAND}*\n\n${lines_}\n` +
+      (applied ? `Coupon ${applied.code}: −${INR(applied.discount)}\n` : "") +
+      `*Total: ${INR(payable)}*\n\n` +
+      `*Name*\n${f.customerName}\n\n*Phone*\n${f.phone}\n\n` +
+      `*Deliver to*\n${f.address}\n${f.city} — ${f.pincode}` +
+      (f.note ? `\n\n*Note*\n${f.note}` : "");
+    return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+  };
+  const showWaButton = !config?.whatsappAuto && Boolean(config?.whatsappNumber);
+
+  return (
+    <Overlay onClose={onClose}>
+      <div className="ff-modal narrow" onClick={(e) => e.stopPropagation()}>
+        <button className="ff-close" onClick={onClose}><X size={18} /></button>
+        {state === "done" ? (
+          <div className="ff-done">
+            <div className="ff-done-icon"><Check size={30} /></div>
+            <h2>Order placed</h2>
+            {showWaButton ? (
+              <>
+                <p>Thanks, {f.customerName.split(" ")[0]}! One last step — send it to the store on WhatsApp so they can confirm.</p>
+                <a className="ff-cta full" href={waLink()} target="_blank" rel="noreferrer">
+                  <Send size={16} /> Send order on WhatsApp
+                </a>
+                <button className="ff-ghost center" onClick={onDone}>Skip — I'll message later</button>
+              </>
+            ) : (
+              <>
+                <p>Thanks, {f.customerName.split(" ")[0]}! Your order is in — the store will be in touch to confirm.</p>
+                <button className="ff-cta full" onClick={onDone}>Keep shopping</button>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            <h2 className="ff-co-title">Checkout</h2>
+            <div className="ff-form">
+              <Field label="Full name" value={f.customerName} onChange={set("customerName")} placeholder="Rahul Sharma" />
+              <Field label="Phone (WhatsApp)" value={f.phone} onChange={set("phone")} placeholder="98765 43210" />
+              <Field label="Delivery address" value={f.address} onChange={set("address")} placeholder="Flat / house, street, area" area />
+              <div className="ff-form-row">
+                <Field label="City" value={f.city} onChange={set("city")} placeholder="Hyderabad" />
+                <Field label="Pincode" value={f.pincode} onChange={set("pincode")} placeholder="500001" />
+              </div>
+              <Field label="Note (optional)" value={f.note} onChange={set("note")} placeholder="Landmark, timing…" />
+            </div>
+
+            <div className="ff-coupon">
+              <input value={coupon} placeholder="Coupon code"
+                onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setApplied(null); setCpErr(""); }}
+                onKeyDown={(e) => e.key === "Enter" && coupon && applyCoupon()} />
+              <button className="ff-mini" onClick={applyCoupon} disabled={!coupon}>Apply</button>
+            </div>
+            {cpErr && <p className="ff-err inset">{cpErr}</p>}
+            {applied && <p className="ff-ok inset">{applied.code} applied — you saved {INR(applied.discount)}</p>}
+
+            <div className="ff-total co"><span>Total</span><span>{INR(payable)}</span></div>
+            {state === "error" && <p className="ff-err inset">{msg}</p>}
+
+            {online ? (
+              <>
+                <button className="ff-cta full" disabled={!valid || state === "sending"} onClick={payOnline}>
+                  <Send size={16} /> {state === "sending" ? "Please wait…" : `Pay ${INR(payable)} online`}
+                </button>
+                <button className="ff-ghost center" style={{ marginTop: 10 }}
+                  disabled={!valid || state === "sending"} onClick={placeCOD}>
+                  Pay on delivery instead
+                </button>
+              </>
+            ) : (
+              <button className="ff-cta full" disabled={!valid || state === "sending"} onClick={placeCOD}>
+                <Send size={16} /> {state === "sending" ? "Placing…" : "Place order"}
+              </button>
+            )}
+            <p className="ff-fineprint">Your order and address go straight to the store.</p>
+          </>
+        )}
+      </div>
+    </Overlay>
+  );
+}
+
+function Field({ label, area, ...rest }) {
+  return (
+    <label className="ff-field">
+      <span>{label}</span>
+      {area ? <textarea rows={2} {...rest} /> : <input {...rest} />}
+    </label>
+  );
+}
+
+/* ---------------- OWNER DASHBOARD ---------------- */
+function Admin({ onChanged }) {
+  // With auth on, the Firebase token does the work and no key is needed.
+  // With auth off, we fall back to the admin key for local development.
+  const [key, setKey] = useState(sessionStorage.getItem("adminKey") || "");
+  const [authed, setAuthed] = useState(authEnabled);
+  const [tab, setTab] = useState("products");
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [coupons, setCoupons] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [editingCoupon, setEditingCoupon] = useState(null);
+  const [orderFilter, setOrderFilter] = useState("NEW");
+  const [err, setErr] = useState("");
+
+  const loadAll = (k) => {
+    api.listProducts().then(setProducts).catch(() => {});
+    api.listOrders(k).then(setOrders).catch(() => {});
+    api.listCoupons(k).then(setCoupons).catch(() => {});
+  };
+
+  useEffect(() => { if (authEnabled) loadAll(undefined); }, []);
+
+  const unlock = async () => {
+    try {
+      await api.listOrders(key);
+      sessionStorage.setItem("adminKey", key);
+      setAuthed(true); setErr("");
+      loadAll(key);
+    } catch { setErr("Wrong key or API unreachable."); }
+  };
+
+  const refresh = () => { api.listProducts().then(setProducts); onChanged?.(); };
+
+  const saveProduct = async (prod) => {
+    try {
+      if (prod.id) await api.updateProduct(prod.id, prod, key);
+      else await api.createProduct(prod, key);
+      setEditing(null); refresh();
+    } catch (e) { alert("Save failed: " + e.message); }
+  };
+
+  const removeProduct = async (id) => {
+    if (!confirm("Delete this product?")) return;
+    try { await api.deleteProduct(id, key); refresh(); } catch (e) { alert("Delete failed: " + e.message); }
+  };
+
+  const advanceOrder = async (o) => {
+    const next = o.status === "NEW" ? "IN_PROGRESS" : "DELIVERED";
+    try {
+      await api.setOrderStatus(o.id, next, key);
+      api.listOrders(key).then(setOrders);
+    } catch (e) { alert("Update failed: " + e.message); }
+  };
+
+  const saveCoupon = async (c) => {
+    try {
+      const body = {
+        ...c,
+        value: Number(c.value) || 0,
+        minOrder: Number(c.minOrder) || 0,
+        maxDiscount: c.maxDiscount ? Number(c.maxDiscount) : null,
+        usageLimit: c.usageLimit ? Number(c.usageLimit) : null,
+      };
+      if (c.id) await api.updateCoupon(c.id, body, key);
+      else await api.createCoupon(body, key);
+      setEditingCoupon(null);
+      api.listCoupons(key).then(setCoupons);
+      onChanged?.();
+    } catch (e) { alert("Save failed: " + e.message); }
+  };
+
+  if (!authed) {
+    return (
+      <div className="ff-wrap">
+        <div className="ff-gate">
+          <Lock size={26} />
+          <h2>Owner access</h2>
+          <p>Enter your admin key to manage the store.</p>
+          <input type="password" value={key} placeholder="Admin key"
+            onChange={(e) => setKey(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && unlock()} />
+          {err && <p className="ff-err">{err}</p>}
+          <button className="ff-cta full" onClick={unlock}>Unlock</button>
+          <p className="ff-fineprint">Set on the server via the <b>ADMIN_KEY</b> environment variable.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ff-wrap">
+      <div className="ff-admin-head">
+        <h2>Dashboard</h2>
+        <div className="ff-tabs">
+          <button className={tab === "products" ? "on" : ""} onClick={() => setTab("products")}>Products</button>
+          <button className={tab === "orders" ? "on" : ""}
+            onClick={() => { setTab("orders"); api.listOrders(key).then(setOrders); }}>Orders</button>
+          <button className={tab === "coupons" ? "on" : ""}
+            onClick={() => { setTab("coupons"); api.listCoupons(key).then(setCoupons); onChanged?.(); }}>Coupons</button>
+        </div>
+      </div>
+
+      {tab === "products" && (
+        <>
+          <button className="ff-cta" onClick={() => setEditing({
+            id: "", name: "", category: "", price: "", imageUrl: "", shortDesc: "", longDesc: "", macros: [],
+          })}>
+            <Plus size={16} /> Add product
+          </button>
+          <div className="ff-admin-list">
+            {products.map((p) => (
+              <div className="ff-admin-row" key={p.id}>
+                <img src={p.imageUrl} alt="" />
+                <div className="ff-admin-mid"><b>{p.name}</b><span>{p.category} · {INR(p.price)}</span></div>
+                <button className="ff-icon" onClick={() => setEditing(p)}><Pencil size={16} /></button>
+                <button className="ff-icon danger" onClick={() => removeProduct(p.id)}><Trash2 size={16} /></button>
+              </div>
+            ))}
+            {products.length === 0 && <p className="ff-empty">No products yet.</p>}
+          </div>
+        </>
+      )}
+
+      {tab === "orders" && (
+        <div className="ff-admin-list">
+          <div className="ff-status-tabs">
+            {[["NEW", "New"], ["IN_PROGRESS", "In progress"], ["DELIVERED", "Delivered"]].map(([val, label]) => {
+              const count = orders.filter((o) => (o.status || "NEW") === val).length;
+              return (
+                <button key={val} className={orderFilter === val ? "on" : ""} onClick={() => setOrderFilter(val)}>
+                  {label}{count > 0 ? ` (${count})` : ""}
+                </button>
+              );
+            })}
+          </div>
+          {orders.filter((o) => (o.status || "NEW") === orderFilter).length === 0 &&
+            <p className="ff-empty">No {orderFilter === "NEW" ? "new" : orderFilter === "IN_PROGRESS" ? "in-progress" : "delivered"} orders.</p>}
+          {orders.filter((o) => (o.status || "NEW") === orderFilter).map((o) => (
+            <div className="ff-order" key={o.id}>
+              <div className="ff-order-top"><b>{o.customerName}</b><span>{INR(o.total)}</span></div>
+              <p>{o.phone} · {new Date(o.createdAt).toLocaleString("en-IN")}</p>
+              <p>{o.items.map((it) => `${it.qty}× ${it.productName}`).join(", ")}</p>
+              <p>{o.address}{o.city ? ", " + o.city : ""}{o.pincode ? " — " + o.pincode : ""}</p>
+              {o.couponCode && <p>Coupon {o.couponCode} · −{INR(o.discount)}</p>}
+              {o.note && <p>Note: {o.note}</p>}
+              <p>{o.paid ? "💳 Paid online" : "🚚 Pay on delivery"} · {o.whatsappNotified ? "✓ WhatsApp sent" : "⚠ WhatsApp not sent"}</p>
+              {(o.status || "NEW") !== "DELIVERED" && (
+                <button className="ff-mini solid" onClick={() => advanceOrder(o)}>
+                  {(o.status || "NEW") === "NEW" ? "Start preparing →" : "Mark delivered ✓"}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "coupons" && (
+        <>
+          <button className="ff-cta" onClick={() => setEditingCoupon({
+            code: "", type: "PERCENT", value: "", minOrder: "", maxDiscount: "", usageLimit: "", active: true,
+          })}>
+            <Plus size={16} /> Add coupon
+          </button>
+          <div className="ff-admin-list">
+            {coupons.map((c) => (
+              <div className="ff-admin-row" key={c.id}>
+                <div className="ff-admin-mid">
+                  <b>{c.code}</b>
+                  <span>
+                    {c.type === "FLAT" ? `₹${c.value} off` : `${c.value}% off`}
+                    {c.minOrder > 0 ? ` · min ₹${c.minOrder}` : ""}
+                    {c.usageLimit ? ` · ${c.usedCount}/${c.usageLimit} used` : ` · ${c.usedCount} used`}
+                    {c.active ? "" : " · inactive"}
+                  </span>
+                </div>
+                <button className="ff-icon" onClick={() => setEditingCoupon(c)}><Pencil size={16} /></button>
+                <button className="ff-icon danger" onClick={async () => {
+                  if (!confirm("Delete this coupon?")) return;
+                  await api.deleteCoupon(c.id, key);
+                  api.listCoupons(key).then(setCoupons);
+                  onChanged?.();
+                }}><Trash2 size={16} /></button>
+              </div>
+            ))}
+            {coupons.length === 0 && <p className="ff-empty">No coupons yet.</p>}
+          </div>
+        </>
+      )}
+
+      {editing && <ProductEditor product={editing} onClose={() => setEditing(null)} onSave={saveProduct} />}
+      {editingCoupon && <CouponEditor coupon={editingCoupon} onClose={() => setEditingCoupon(null)} onSave={saveCoupon} />}
+    </div>
+  );
+}
+
+function ProductEditor({ product, onClose, onSave }) {
+  const [p, setP] = useState({
+    ...product,
+    macros: product.macros?.length ? product.macros : [{ label: "", value: "" }],
+  });
+  const [uploading, setUploading] = useState(false);
+  const [upErr, setUpErr] = useState("");
+  const set = (k) => (e) => setP({ ...p, [k]: e.target.value });
+  const setMacro = (i, field) => (e) => {
+    const m = p.macros.map((r) => ({ ...r }));
+    m[i][field] = e.target.value;
+    setP({ ...p, macros: m });
+  };
+  const valid = p.name && p.price && p.shortDesc;
+
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUpErr(""); setUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setP((prev) => ({ ...prev, imageUrl: url }));
+    } catch (err) { setUpErr(err.message); }
+    finally { setUploading(false); }
+  };
+
+  return (
+    <Overlay onClose={onClose}>
+      <div className="ff-modal narrow" onClick={(e) => e.stopPropagation()}>
+        <button className="ff-close" onClick={onClose}><X size={18} /></button>
+        <h2 className="ff-co-title">{product.id ? "Edit product" : "New product"}</h2>
+        <div className="ff-form">
+          <Field label="Product name" value={p.name} onChange={set("name")} placeholder="Whey Protein — Chocolate" />
+          <div className="ff-form-row">
+            <Field label="Category" value={p.category} onChange={set("category")} placeholder="Protein" />
+            <Field label="Price (₹)" value={p.price} onChange={set("price")} placeholder="2499" />
+          </div>
+
+          <label className="ff-field">
+            <span>Product image</span>
+            <div className="ff-img-upload">
+              {p.imageUrl
+                ? <img className="ff-img-preview" src={p.imageUrl} alt="" />
+                : <div className="ff-img-preview empty"><ImageIcon size={22} /></div>}
+              <div className="ff-img-actions">
+                <label className="ff-upload-btn">
+                  {uploading ? "Uploading…" : "Upload image"}
+                  <input type="file" accept="image/*" hidden disabled={uploading} onChange={pickFile} />
+                </label>
+                <input className="ff-macro-in" value={p.imageUrl || ""}
+                  placeholder="…or paste an image URL" onChange={set("imageUrl")} />
+              </div>
+            </div>
+            {upErr && <span className="ff-err">{upErr}</span>}
+          </label>
+
+          <Field label="Short description (card)" value={p.shortDesc} onChange={set("shortDesc")} placeholder="24g protein per scoop." />
+          <Field label="Full description" value={p.longDesc} onChange={set("longDesc")} area placeholder="What it is, who it's for…" />
+          <div className="ff-macro-head"><span>Supplement facts (optional)</span>
+            <button className="ff-mini" onClick={() => setP({ ...p, macros: [...p.macros, { label: "", value: "" }] })}>
+              <Plus size={12} /> Row
+            </button>
+          </div>
+          {p.macros.map((row, i) => (
+            <div className="ff-form-row" key={i}>
+              <input className="ff-macro-in" value={row.label} placeholder="Protein" onChange={setMacro(i, "label")} />
+              <input className="ff-macro-in" value={row.value} placeholder="24 g" onChange={setMacro(i, "value")} />
+            </div>
+          ))}
+        </div>
+        <button className="ff-cta full" disabled={!valid}
+          onClick={() => onSave({
+            ...p,
+            price: Number(p.price) || 0,
+            macros: p.macros.filter((r) => r.label && r.value),
+          })}>
+          Save product
+        </button>
+      </div>
+    </Overlay>
+  );
+}
+
+function CouponEditor({ coupon, onClose, onSave }) {
+  const [c, setC] = useState({ ...coupon });
+  const set = (k) => (e) => setC({ ...c, [k]: e.target.value });
+  return (
+    <Overlay onClose={onClose}>
+      <div className="ff-modal narrow" onClick={(e) => e.stopPropagation()}>
+        <button className="ff-close" onClick={onClose}><X size={18} /></button>
+        <h2 className="ff-co-title">{c.id ? "Edit coupon" : "New coupon"}</h2>
+        <div className="ff-form">
+          <Field label="Code" value={c.code} placeholder="GAINS10"
+            onChange={(e) => setC({ ...c, code: e.target.value.toUpperCase() })} />
+          <div className="ff-form-row">
+            <label className="ff-field">
+              <span>Type</span>
+              <select className="ff-macro-in" value={c.type} onChange={set("type")}>
+                <option value="PERCENT">% off</option>
+                <option value="FLAT">₹ off</option>
+              </select>
+            </label>
+            <Field label={c.type === "FLAT" ? "Amount (₹)" : "Percent (%)"} value={c.value}
+              onChange={set("value")} placeholder="10" />
+          </div>
+          <div className="ff-form-row">
+            <Field label="Min order (₹, optional)" value={c.minOrder ?? ""} onChange={set("minOrder")} placeholder="1000" />
+            <Field label="Max discount (₹, optional)" value={c.maxDiscount ?? ""} onChange={set("maxDiscount")} placeholder="500" />
+          </div>
+          <Field label="Usage limit (optional)" value={c.usageLimit ?? ""} onChange={set("usageLimit")} placeholder="100" />
+          <label className="ff-check">
+            <input type="checkbox" checked={c.active} onChange={(e) => setC({ ...c, active: e.target.checked })} />
+            <span>Active</span>
+          </label>
+          <label className="ff-check">
+            <input type="checkbox" checked={c.showOnBanner !== false}
+              onChange={(e) => setC({ ...c, showOnBanner: e.target.checked })} />
+            <span>Show on storefront banner</span>
+          </label>
+        </div>
+        <button className="ff-cta full" disabled={!c.code || !c.value} onClick={() => onSave(c)}>
+          Save coupon
+        </button>
+      </div>
+    </Overlay>
+  );
+}
+
+function Overlay({ children, onClose, align }) {
+  useEffect(() => {
+    const h = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", h);
+    return () => document.removeEventListener("keydown", h);
+  }, [onClose]);
+  return <div className={"ff-overlay" + (align === "right" ? " right" : "")} onClick={onClose}>{children}</div>;
+}

@@ -1,0 +1,69 @@
+package com.ironfuel.store.model;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "products")
+public class Product {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
+
+    @Column(nullable = false)
+    private String name;
+
+    private String category;
+
+    @Column(nullable = false)
+    private BigDecimal price = BigDecimal.ZERO;
+
+    @Column(length = 1000)
+    private String imageUrl;
+
+    @Column(length = 500)
+    private String shortDesc;
+
+    @Column(length = 4000)
+    private String longDesc;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "product_macros", joinColumns = @JoinColumn(name = "product_id"))
+    private List<Macro> macros = new ArrayList<>();
+
+    @Embeddable
+    public static class Macro {
+        private String label;
+        @Column(name = "macro_value")
+        private String value;
+
+        public Macro() {}
+        public Macro(String label, String value) { this.label = label; this.value = value; }
+
+        public String getLabel() { return label; }
+        public void setLabel(String label) { this.label = label; }
+        public String getValue() { return value; }
+        public void setValue(String value) { this.value = value; }
+    }
+
+    // getters / setters
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) { this.price = price; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public String getShortDesc() { return shortDesc; }
+    public void setShortDesc(String shortDesc) { this.shortDesc = shortDesc; }
+    public String getLongDesc() { return longDesc; }
+    public void setLongDesc(String longDesc) { this.longDesc = longDesc; }
+    public List<Macro> getMacros() { return macros; }
+    public void setMacros(List<Macro> macros) { this.macros = macros; }
+}

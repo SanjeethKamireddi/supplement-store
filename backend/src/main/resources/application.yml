@@ -1,0 +1,57 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    # Defaults to Postgres (used by docker-compose). To run with zero DB
+    # setup locally, start with the "local" profile:  -Dspring.profiles.active=local
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/store}
+    username: ${DB_USER:store}
+    password: ${DB_PASSWORD:store}
+  jpa:
+    hibernate:
+      ddl-auto: update          # auto-creates/updates tables. Use Flyway for real migrations later.
+    open-in-view: false
+
+# CORS: comma-separated list of allowed storefront origins.
+app:
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  admin-key: ${ADMIN_KEY:changeme}
+
+# WhatsApp Cloud API. Leave enabled=false until Meta setup is done —
+# orders still work, notifications are just logged instead of sent.
+# Sign-in. Leave enabled=false to keep using the X-Admin-Key header locally.
+# OWNER_IDENTIFIERS is the comma-separated list of emails (or phone numbers)
+# that get the OWNER role. Everyone else who signs in is a CUSTOMER.
+auth:
+  enabled: ${AUTH_ENABLED:false}
+  owner-identifiers: ${OWNER_IDENTIFIERS:}
+  firebase-credentials: ${FIREBASE_CREDENTIALS:}
+
+razorpay:
+  enabled: ${RAZORPAY_ENABLED:false}
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+
+whatsapp:
+  enabled: ${WHATSAPP_ENABLED:false}
+  phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+  access-token: ${WHATSAPP_ACCESS_TOKEN:}
+  owner-number: ${WHATSAPP_OWNER_NUMBER:}
+  template-name: ${WHATSAPP_TEMPLATE_NAME:new_order}
+  language: ${WHATSAPP_LANGUAGE:en}
+  api-version: ${WHATSAPP_API_VERSION:v21.0}
+
+---
+# Local, no-database profile: an in-memory H2 database.
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: jdbc:h2:mem:store;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
