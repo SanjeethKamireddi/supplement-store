@@ -44,6 +44,7 @@ export const api = {
   updateProduct: (id, p, key) => req(`/api/admin/products/${id}`, { method: "PUT", body: p, adminKey: key }),
   deleteProduct: (id, key) => req(`/api/admin/products/${id}`, { method: "DELETE", adminKey: key }),
   listOrders: (key) => req("/api/admin/orders", { adminKey: key }),
+  getStats: (key) => req("/api/admin/stats", { adminKey: key }),
   setOrderStatus: (id, status, key) =>
     req(`/api/admin/orders/${id}/status`, { method: "PATCH", body: { status }, adminKey: key }),
   listCoupons: (key) => req("/api/admin/coupons", { adminKey: key }),

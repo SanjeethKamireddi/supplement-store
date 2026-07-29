@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   ShoppingCart, Plus, Minus, X, Trash2, Search, ArrowRight,
   Settings, Pencil, Package, Send, Check, ChevronLeft, Flame,
-  Image as ImageIcon, LogOut, User, Lock, Tag,
+  Image as ImageIcon, LogOut, User, Lock, Tag, Headphones, Phone, Mail, ShieldCheck, Truck, BadgePercent,
 } from "lucide-react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth, authEnabled } from "./firebase";
@@ -38,6 +38,7 @@ export default function App() {
   // auth
   const [me, setMe] = useState({ signedIn: false, role: "GUEST", email: "" });
   const [signInOpen, setSignInOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const load = () => {
     api.listProducts().then(setProducts).catch((e) => setErr(e.message));
@@ -90,9 +91,27 @@ export default function App() {
 
   return (
     <div className="ff-root">
+      <div className="ff-strip">
+        <span><ShieldCheck size={13} /> 100% Authentic</span>
+        <span><Truck size={13} /> Cash on Delivery</span>
+        <span><BadgePercent size={13} /> Best Prices</span>
+      </div>
       <header className="ff-header">
         <div className="ff-logo"><Flame size={20} /> <span>{BRAND}</span></div>
         <div className="ff-header-actions">
+          <div className="ff-support-wrap">
+            <button className="ff-ghost" onClick={() => setSupportOpen(!supportOpen)}>
+              <Headphones size={16} /> Support
+            </button>
+            {supportOpen && (
+              <div className="ff-support-pop" onClick={(e) => e.stopPropagation()}>
+                <b>Customer support</b>
+                <a href="tel:+917032171004"><Phone size={14} /> 70321 71004</a>
+                <a href="tel:+917032071005"><Phone size={14} /> 70320 71005</a>
+                <a href="mailto:back2beast08@gmail.com"><Mail size={14} /> back2beast08@gmail.com</a>
+              </div>
+            )}
+          </div>
           {(me.role === "OWNER" || !authEnabled) && (
             <button className="ff-ghost" onClick={() => setView(view === "admin" ? "shop" : "admin")}>
               {view === "admin"
@@ -112,6 +131,7 @@ export default function App() {
         </div>
       </header>
 
+      {supportOpen && <div className="ff-pop-scrim" onClick={() => setSupportOpen(false)} />}
       {view === "shop" ? (
         <>
           {banner.length > 0 && (
@@ -125,7 +145,7 @@ export default function App() {
               </span>
             </div>
           )}
-          <Hero onShop={() => document.getElementById("grid")?.scrollIntoView({ behavior: "smooth" })} />
+          <Hero banner={banner} onShop={() => document.getElementById("grid")?.scrollIntoView({ behavior: "smooth" })} />
           <main id="grid" className="ff-wrap">
             <div className="ff-toolbar">
               <div className="ff-cats">
@@ -147,7 +167,10 @@ export default function App() {
             </div>
             {products && shown.length === 0 && <p className="ff-empty">Nothing here yet.</p>}
           </main>
-          <footer className="ff-foot">{BRAND} · Orders go straight to the store's WhatsApp</footer>
+          <footer className="ff-foot">
+            <p>{BRAND} · Orders go straight to the store's WhatsApp</p>
+            <p className="ff-foot-brand">Need help? Tap <b>Support</b> at the top for call &amp; email.</p>
+          </footer>
         </>
       ) : (
         <Admin onChanged={load} />
@@ -175,7 +198,7 @@ export default function App() {
   );
 }
 
-function Hero({ onShop }) {
+function Hero({ banner, onShop }) {
   return (
     <section className="ff-hero">
       <div className="ff-hero-grid" />
@@ -186,21 +209,31 @@ function Hero({ onShop }) {
         <button className="ff-cta" onClick={onShop}>Shop the range <ArrowRight size={18} /></button>
       </div>
       <div className="ff-hero-panel">
-        <div className="np">
-          <div className="np-title">Supplement Facts</div>
-          <div className="np-rule thick" />
-          <div className="np-row big"><span>Serving Size</span><span>1 scoop</span></div>
-          <div className="np-rule" />
-          <div className="np-row"><span><b>Protein</b></span><span><b>24 g</b></span></div>
-          <div className="np-rule" />
-          <div className="np-row"><span>Creatine</span><span>3 g</span></div>
-          <div className="np-rule" />
-          <div className="np-row"><span>Caffeine</span><span>200 mg</span></div>
-          <div className="np-rule thick" />
-          <div className="np-foot">No proprietary blends. Ever.</div>
-        </div>
+        <PromoPanel banner={banner} onShop={onShop} />
       </div>
     </section>
+  );
+}
+
+function PromoPanel({ banner, onShop }) {
+  const c = banner?.[0];
+  if (c) {
+    return (
+      <div className="ff-promo">
+        <p className="ff-promo-eyebrow">Limited time offer</p>
+        <p className="ff-promo-off">{c.type === "FLAT" ? `₹${c.value} OFF` : `${c.value}% OFF`}</p>
+        <p className="ff-promo-code">Use code <b>{c.code}</b></p>
+        <p className="ff-promo-terms">{c.minOrder > 0 ? `On orders over ₹${c.minOrder}` : "On all products"} · Apply at checkout</p>
+        <button className="ff-cta" onClick={onShop}>Grab the deal <ArrowRight size={16} /></button>
+      </div>
+    );
+  }
+  return (
+    <div className="ff-promo trust">
+      <div className="ff-trust-item"><ShieldCheck size={20} /> <span>100% authentic products</span></div>
+      <div className="ff-trust-item"><Truck size={20} /> <span>Cash on delivery available</span></div>
+      <div className="ff-trust-item"><BadgePercent size={20} /> <span>Honest prices, real offers</span></div>
+    </div>
   );
 }
 
@@ -486,12 +519,14 @@ function Admin({ onChanged }) {
   const [editing, setEditing] = useState(null);
   const [editingCoupon, setEditingCoupon] = useState(null);
   const [orderFilter, setOrderFilter] = useState("NEW");
+  const [stats, setStats] = useState(null);
   const [err, setErr] = useState("");
 
   const loadAll = (k) => {
     api.listProducts().then(setProducts).catch(() => {});
     api.listOrders(k).then(setOrders).catch(() => {});
     api.listCoupons(k).then(setCoupons).catch(() => {});
+    api.getStats(k).then(setStats).catch(() => {});
   };
 
   useEffect(() => { if (authEnabled) loadAll(undefined); }, []);
@@ -570,11 +605,18 @@ function Admin({ onChanged }) {
         <div className="ff-tabs">
           <button className={tab === "products" ? "on" : ""} onClick={() => setTab("products")}>Products</button>
           <button className={tab === "orders" ? "on" : ""}
-            onClick={() => { setTab("orders"); api.listOrders(key).then(setOrders); }}>Orders</button>
+            onClick={() => { setTab("orders"); api.listOrders(key).then(setOrders); api.getStats(key).then(setStats); }}>Orders</button>
           <button className={tab === "coupons" ? "on" : ""}
             onClick={() => { setTab("coupons"); api.listCoupons(key).then(setCoupons); onChanged?.(); }}>Coupons</button>
         </div>
       </div>
+
+      {stats && (
+        <div className="ff-stats">
+          <div className="ff-stat"><span>Today's sales</span><b>{INR(stats.todayTotal)}</b><em>{stats.todayOrders} order{stats.todayOrders === 1 ? "" : "s"}</em></div>
+          <div className="ff-stat"><span>This month</span><b>{INR(stats.monthTotal)}</b><em>{stats.monthOrders} order{stats.monthOrders === 1 ? "" : "s"}</em></div>
+        </div>
+      )}
 
       {tab === "products" && (
         <>
