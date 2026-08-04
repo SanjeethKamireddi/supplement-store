@@ -5,8 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="15dc1cd3-60ce-43bd-9ecc-eb88973d29c7" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/../frontend/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/package-lock.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/ironfuel/store/service/AdminKeyService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/ironfuel/store/config/WebConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/ironfuel/store/config/WebConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.yml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../frontend/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/App.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../frontend/src/api.js" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/api.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../frontend/src/styles.css" beforeDir="false" afterPath="$PROJECT_DIR$/../frontend/src/styles.css" afterDir="false" />
@@ -15,6 +18,16 @@
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="33" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
@@ -25,23 +38,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.3783380915968273" />
-      <entry key="MS500" value="4.369791552533628" />
-      <entry key="S2" value="7.123825282064111" />
-      <entry key="S5" value="11.08953955206272" />
-      <entry key="S10" value="18.038621124916823" />
-      <entry key="S30" value="39.95634463298207" />
-      <entry key="S60" value="54.390187087676566" />
-      <entry key="M2" value="64.70702447506417" />
-      <entry key="M5" value="72.26920226351076" />
-      <entry key="M10" value="75.06028944630465" />
-      <entry key="M15" value="76.02325407461888" />
-      <entry key="M30" value="77.00304855590439" />
-      <entry key="H1" value="77.49935895016586" />
-      <entry key="H2" value="77.74913559598183" />
-      <entry key="H4" value="77.87468554900286" />
-      <entry key="D1" value="78.23072401918684" />
-      <entry key="W1" value="78.81812355688939" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.000000000538567" />
+      <entry key="S5" value="1.0010250681342756" />
+      <entry key="S10" value="1.1752733768209276" />
+      <entry key="S30" value="9.583279939034442" />
+      <entry key="S60" value="26.356873696597635" />
+      <entry key="M2" value="45.457243654153224" />
+      <entry key="M5" value="63.66912047373458" />
+      <entry key="M10" value="71.34350711873978" />
+      <entry key="M15" value="74.11377695480813" />
+      <entry key="M30" value="76.9976655411335" />
+      <entry key="H1" value="78.48371719730181" />
+      <entry key="H2" value="79.23804030965313" />
+      <entry key="H4" value="79.61831382683341" />
+      <entry key="D1" value="80.1877442740912" />
+      <entry key="W1" value="80.81193663358411" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -63,23 +76,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.1714141985192263" />
-      <entry key="MS500" value="4.304133483488879" />
-      <entry key="S2" value="7.100115029489852" />
-      <entry key="S5" value="11.075901490857833" />
-      <entry key="S10" value="18.028663142503802" />
-      <entry key="S30" value="39.948987193027534" />
-      <entry key="S60" value="54.384854646492236" />
-      <entry key="M2" value="64.7037102642239" />
-      <entry key="M5" value="72.26767666413076" />
-      <entry key="M10" value="75.0594888040193" />
-      <entry key="M15" value="76.02271153406085" />
-      <entry key="M30" value="77.00277280011649" />
-      <entry key="H1" value="77.49921993254759" />
-      <entry key="H2" value="77.74906579991715" />
-      <entry key="H4" value="77.87465057868071" />
-      <entry key="D1" value="78.2307181505051" />
-      <entry key="W1" value="78.81812270847072" />
+      <entry key="MS100" value="0.9075191553171609" />
+      <entry key="MS500" value="0.9807790039885513" />
+      <entry key="S2" value="0.9951597223547806" />
+      <entry key="S5" value="0.9990838127758044" />
+      <entry key="S10" value="1.1741484306814578" />
+      <entry key="S30" value="9.580934807073145" />
+      <entry key="S60" value="26.353747051065213" />
+      <entry key="M2" value="45.454533403784765" />
+      <entry key="M5" value="63.66758757723677" />
+      <entry key="M10" value="71.34264470245394" />
+      <entry key="M15" value="74.11317879147283" />
+      <entry key="M30" value="76.99735434008473" />
+      <entry key="H1" value="78.48355846768851" />
+      <entry key="H2" value="79.23796014983854" />
+      <entry key="H4" value="79.61827354637828" />
+      <entry key="D1" value="80.18773750247693" />
+      <entry key="W1" value="80.81193565573332" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -91,33 +104,36 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "Spring Boot.StoreApplication (1).executor": "Run",
-    "Spring Boot.StoreApplication.executor": "Run",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "/Users/san/Downloads/supplement-store 4/backend",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "project.structure.last.edited": "Modules",
-    "project.structure.proportion": "0.15",
-    "project.structure.side.proportion": "0.2"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;Spring Boot.StoreApplication (1).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.StoreApplication.executor&quot;: &quot;Run&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/san/Downloads/supplement-store 4/backend&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Spring Boot.StoreApplication (1)">
     <configuration name="StoreApplication (1)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" temporary="true" nameIsGenerated="true">
       <option name="ACTIVE_PROFILES" value="local" />
+      <envs>
+        <env name="OWNER_EMAIL" value="back2beast08@gmail.com MAIL_USERNAME=&lt;a gmail address&gt; MAIL_PASSWORD=&lt;Sanjeeth@123&gt;" />
+      </envs>
       <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UnknownPolicyInFreeMode" />
       <module name="store" />
       <option name="SPRING_BOOT_MAIN_CLASS" value="com.ironfuel.store.StoreApplication" />

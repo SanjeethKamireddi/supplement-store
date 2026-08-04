@@ -2,7 +2,7 @@
 
 :root{
   --ink:#FAF8F3; --panel:#FFFFFF; --panel2:#F1EEE6; --line:#E3DFD4;
-  --paper:#1B1A15; --amber:#FF5C1A; --amber-d:#E24C0E; --steel:#6E7263; --text:#26251F;
+  --paper:#1B1A15; --amber:#E01E2B; --amber-d:#B8121F; --steel:#6E7263; --text:#26251F;
   --font-d:'Archivo Expanded','Archivo',system-ui,sans-serif;
   --font-b:'Inter',system-ui,sans-serif;
 }
@@ -23,7 +23,7 @@ input,textarea{font-family:inherit}
 .ff-ghost.center{margin:0 auto;display:flex}
 .ff-cart-btn{position:relative;background:var(--panel2);width:42px;height:42px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line)}
 .ff-cart-btn:hover{border-color:var(--amber)}
-.ff-badge{position:absolute;top:-6px;right:-6px;background:var(--amber);color:#160b03;font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:99px;display:grid;place-items:center;padding:0 5px}
+.ff-badge{position:absolute;top:-6px;right:-6px;background:var(--amber);color:#fff;font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:99px;display:grid;place-items:center;padding:0 5px}
 
 .ff-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.3fr .7fr;gap:30px;padding:66px 26px 60px;max-width:1180px;margin:0 auto;align-items:center}
 .ff-hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:46px 46px;opacity:.18;mask-image:radial-gradient(circle at 30% 40%,#000,transparent 75%)}
@@ -32,7 +32,7 @@ input,textarea{font-family:inherit}
 .ff-h1{font-family:var(--font-d);font-weight:900;font-size:clamp(48px,8vw,88px);line-height:.92;margin:0;letter-spacing:-.01em;color:var(--paper)}
 .ff-h1 span{color:var(--amber)}
 .ff-lede{max-width:400px;color:var(--steel);font-size:16px;line-height:1.55;margin:22px 0 30px}
-.ff-cta{display:inline-flex;align-items:center;gap:9px;background:var(--amber);color:#160b03;font-weight:800;font-size:15px;padding:14px 22px;border-radius:11px;letter-spacing:.01em}
+.ff-cta{display:inline-flex;align-items:center;gap:9px;background:var(--amber);color:#fff;font-weight:800;font-size:15px;padding:14px 22px;border-radius:11px;letter-spacing:.01em}
 .ff-cta:hover{background:var(--amber-d);transform:translateY(-1px)}
 .ff-cta:disabled{background:var(--line);color:var(--steel);cursor:not-allowed;transform:none}
 .ff-cta.full{width:100%;justify-content:center}
@@ -69,7 +69,7 @@ input,textarea{font-family:inherit}
 .ff-card-desc{font-size:13px;color:var(--steel);line-height:1.45;margin:0;flex:1}
 .ff-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
 .ff-price{font-family:var(--font-d);font-weight:900;font-size:19px;color:var(--paper)}
-.ff-add{display:inline-flex;align-items:center;gap:5px;background:var(--amber);color:#160b03;font-weight:800;font-size:13px;padding:9px 13px;border-radius:9px}
+.ff-add{display:inline-flex;align-items:center;gap:5px;background:var(--amber);color:#fff;font-weight:800;font-size:13px;padding:9px 13px;border-radius:9px}
 .ff-add:hover{background:var(--amber-d)}
 .ff-empty{color:var(--steel);text-align:center;padding:40px}
 .ff-foot{text-align:center;color:var(--steel);font-size:12.5px;padding:26px;border-top:1px solid var(--line)}
@@ -125,7 +125,7 @@ input,textarea{font-family:inherit}
 .ff-mini{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--amber);font-weight:700}
 
 .ff-done{padding:36px 26px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
-.ff-done-icon{width:60px;height:60px;border-radius:50%;background:var(--amber);color:#160b03;display:grid;place-items:center}
+.ff-done-icon{width:60px;height:60px;border-radius:50%;background:var(--amber);color:#fff;display:grid;place-items:center}
 .ff-done h2{font-family:var(--font-d);font-weight:900;font-size:22px;margin:0;color:var(--paper)}
 .ff-done p{color:var(--steel);font-size:14px;line-height:1.55;max-width:340px;margin:0}
 .ff-done .ff-cta{margin-top:6px}
@@ -141,7 +141,7 @@ input,textarea{font-family:inherit}
 .ff-admin-head h2{font-family:var(--font-d);font-weight:900;font-size:24px;margin:0;color:var(--paper)}
 .ff-tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
 .ff-tabs button{padding:8px 16px;border-radius:7px;font-size:13px;font-weight:600;color:var(--steel)}
-.ff-tabs button.on{background:var(--amber);color:#160b03}
+.ff-tabs button.on{background:var(--amber);color:#fff}
 .ff-admin-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .ff-admin-row{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .ff-admin-row img{width:52px;height:52px;border-radius:9px;object-fit:cover;background:var(--panel2)}
@@ -188,7 +188,7 @@ select.ff-macro-in{appearance:none;cursor:pointer}
 .ff-status-tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;width:fit-content;margin-bottom:4px}
 .ff-status-tabs button{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;color:var(--steel)}
 .ff-status-tabs button.on{background:var(--paper);color:#fff}
-.ff-mini.solid{background:var(--amber);color:#160b03;padding:8px 14px;border-radius:8px;margin-top:8px;display:inline-flex}
+.ff-mini.solid{background:var(--amber);color:#fff;padding:8px 14px;border-radius:8px;margin-top:8px;display:inline-flex}
 .ff-mini.solid:hover{background:var(--amber-d)}
 
 
@@ -245,3 +245,9 @@ select.ff-macro-in{appearance:none;cursor:pointer}
 .ff-promo.trust{gap:16px}
 .ff-trust-item{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:600;color:var(--text)}
 .ff-trust-item svg{color:var(--amber);flex:none}
+
+/* settings */
+.ff-settings-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:520px}
+.ff-settings-card h3{font-family:var(--font-d);font-weight:900;font-size:18px;margin:0 0 6px;color:var(--paper)}
+.ff-logo-img{width:38px;height:38px;border-radius:9px;object-fit:cover;background:#000}
+.ff-logo em{color:var(--amber);font-style:normal}

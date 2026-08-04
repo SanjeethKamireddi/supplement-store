@@ -14,9 +14,19 @@ spring:
     open-in-view: false
 
 # CORS: comma-separated list of allowed storefront origins.
+spring.mail:
+  host: ${MAIL_HOST:smtp.gmail.com}
+  port: ${MAIL_PORT:587}
+  username: ${MAIL_USERNAME:}
+  password: ${MAIL_PASSWORD:}
+  properties:
+    mail.smtp.auth: true
+    mail.smtp.starttls.enable: true
 app:
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
   admin-key: ${ADMIN_KEY:changeme}
+  owner-email: ${OWNER_EMAIL:}
+  admin-key-reset: ${ADMIN_KEY_RESET:false}
 
 # WhatsApp Cloud API. Leave enabled=false until Meta setup is done —
 # orders still work, notifications are just logged instead of sent.

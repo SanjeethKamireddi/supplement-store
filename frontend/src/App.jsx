@@ -10,7 +10,7 @@ import { api, uploadImage } from "./api";
 import SignIn from "./SignIn";
 import "./styles.css";
 
-const BRAND = "IRONFUEL";
+const BRAND = "BACK2BEAST";
 const INR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
 export default function App() {
@@ -97,7 +97,7 @@ export default function App() {
         <span><BadgePercent size={13} /> Best Prices</span>
       </div>
       <header className="ff-header">
-        <div className="ff-logo"><Flame size={20} /> <span>{BRAND}</span></div>
+        <div className="ff-logo"><img src="/logo.png" alt="Back2Beast" className="ff-logo-img" /> <span>BACK<em>2</em>BEAST</span></div>
         <div className="ff-header-actions">
           <div className="ff-support-wrap">
             <button className="ff-ghost" onClick={() => setSupportOpen(!supportOpen)}>
@@ -204,7 +204,7 @@ function Hero({ banner, onShop }) {
       <div className="ff-hero-grid" />
       <div className="ff-hero-inner">
         <p className="ff-eyebrow">Tested · Sealed · Delivered</p>
-        <h1 className="ff-h1">FUEL<br /><span>THE WORK.</span></h1>
+        <h1 className="ff-h1">FUEL. FOCUS.<br /><span>DOMINATE.</span></h1>
         <p className="ff-lede">Protein, creatine and pre-workout with nothing to hide. Every label is the whole label.</p>
         <button className="ff-cta" onClick={onShop}>Shop the range <ArrowRight size={18} /></button>
       </div>
@@ -521,6 +521,7 @@ function Admin({ onChanged }) {
   const [orderFilter, setOrderFilter] = useState("NEW");
   const [stats, setStats] = useState(null);
   const [err, setErr] = useState("");
+   const [forgot, setForgot] = useState(false);
 
   const loadAll = (k) => {
     api.listProducts().then(setProducts).catch(() => {});
@@ -593,6 +594,8 @@ function Admin({ onChanged }) {
           {err && <p className="ff-err">{err}</p>}
           <button className="ff-cta full" onClick={unlock}>Unlock</button>
           <p className="ff-fineprint">Set on the server via the <b>ADMIN_KEY</b> environment variable.</p>
+          <button className="ff-ghost center" onClick={() => setForgot(true)}>Forgot password?</button>
+          {forgot && <ForgotPassword onDone={() => setForgot(false)} />}
         </div>
       </div>
     );
@@ -608,6 +611,7 @@ function Admin({ onChanged }) {
             onClick={() => { setTab("orders"); api.listOrders(key).then(setOrders); api.getStats(key).then(setStats); }}>Orders</button>
           <button className={tab === "coupons" ? "on" : ""}
             onClick={() => { setTab("coupons"); api.listCoupons(key).then(setCoupons); onChanged?.(); }}>Coupons</button>
+            <button className={tab === "settings" ? "on" : ""} onClick={() => setTab("settings")}>Settings</button>
         </div>
       </div>
 
@@ -704,7 +708,12 @@ function Admin({ onChanged }) {
           </div>
         </>
       )}
-
+  {tab === "settings" && (
+        <ChangePassword currentKeyStored={key} onChanged={(newKey) => {
+          sessionStorage.setItem("adminKey", newKey);
+          setKey(newKey);
+        }} />
+      )}
       {editing && <ProductEditor product={editing} onClose={() => setEditing(null)} onSave={saveProduct} />}
       {editingCoupon && <CouponEditor coupon={editingCoupon} onClose={() => setEditingCoupon(null)} onSave={saveCoupon} />}
     </div>
@@ -838,7 +847,114 @@ function CouponEditor({ coupon, onClose, onSave }) {
     </Overlay>
   );
 }
+function ForgotPassword({ onDone }) {
+  const [step, setStep] = useState("send");   // send | code | done
+  const [code, setCode] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [forgot, setForgot] = useState(false);
 
+  const sendCode = async () => {
+    setErr(""); setBusy(true);
+    try { await api.forgotPassword(); setStep("code"); }
+    catch (e) { setErr(e.message || "Couldn't send the code"); }
+    finally { setBusy(false); }
+  };
+
+  const doReset = async () => {
+    setErr("");
+    if (next.trim().length < 8) return setErr("New password must be at least 8 characters.");
+    if (next !== confirm) return setErr("Passwords don't match.");
+    setBusy(true);
+    try { await api.resetPassword(code.trim(), next.trim()); setStep("done"); }
+    catch (e) { setErr(e.message || "Reset failed"); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="ff-overlay" onClick={onDone}>
+      <div className="ff-modal narrow" onClick={(e) => e.stopPropagation()}>
+        <button className="ff-close" onClick={onDone}><X size={18} /></button>
+        <h2 className="ff-co-title">Reset password</h2>
+        <div className="ff-form">
+          {step === "send" && (
+            <>
+              <p className="ff-fineprint" style={{ marginTop: 0 }}>
+                A 6-digit code will be emailed to the store's registered email address.
+              </p>
+              {err && <p className="ff-err">{err}</p>}
+              <button className="ff-cta full" disabled={busy} onClick={sendCode}>
+                {busy ? "Sending…" : "Email me a code"}
+              </button>
+            </>
+          )}
+          {step === "code" && (
+            <>
+              <Field label="6-digit code from the email" value={code}
+                onChange={(e) => setCode(e.target.value)} placeholder="123456" />
+              <Field label="New password (min 8 characters)" type="password" value={next}
+                onChange={(e) => setNext(e.target.value)} />
+              <Field label="Confirm new password" type="password" value={confirm}
+                onChange={(e) => setConfirm(e.target.value)} />
+              {err && <p className="ff-err">{err}</p>}
+              <button className="ff-cta full" disabled={busy || !code || !next || !confirm} onClick={doReset}>
+                {busy ? "Resetting…" : "Set new password"}
+              </button>
+            </>
+          )}
+          {step === "done" && (
+            <>
+              <p className="ff-ok">Password reset. Sign in with the new one.</p>
+              <button className="ff-cta full" onClick={onDone}>Back to sign in</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+function ChangePassword({ currentKeyStored, onChanged }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  const submit = async () => {
+    setMsg(null);
+    if (next.trim().length < 8) return setMsg({ ok: false, text: "New password must be at least 8 characters." });
+    if (next !== confirm) return setMsg({ ok: false, text: "New passwords don't match." });
+    setBusy(true);
+    try {
+      await api.changeAdminKey(current, next.trim());
+      onChanged(next.trim());
+      setCurrent(""); setNext(""); setConfirm("");
+      setMsg({ ok: true, text: "Password changed. Use the new one from now on — everywhere." });
+    } catch (e) {
+      setMsg({ ok: false, text: e.message || "Change failed" });
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="ff-settings-card">
+      <h3>Change dashboard password</h3>
+      <p className="ff-fineprint" style={{ margin: "0 0 14px" }}>
+        This is the password used to open this dashboard. Keep it safe — anyone with it can manage the store.
+      </p>
+      <div className="ff-form" style={{ maxWidth: 380 }}>
+        <Field label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <Field label="New password (min 8 characters)" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
+        <Field label="Confirm new password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+      </div>
+      {msg && <p className={msg.ok ? "ff-ok" : "ff-err"} style={{ marginTop: 10 }}>{msg.text}</p>}
+      <button className="ff-cta" style={{ marginTop: 14 }} disabled={busy || !current || !next || !confirm} onClick={submit}>
+        {busy ? "Changing…" : "Change password"}
+      </button>
+    </div>
+  );
+}
 function Overlay({ children, onClose, align }) {
   useEffect(() => {
     const h = (e) => e.key === "Escape" && onClose();

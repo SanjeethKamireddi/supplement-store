@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import com.ironfuel.store.service.AdminKeyService;
 
 import java.io.IOException;
 
@@ -48,7 +49,7 @@ public class WebConfig {
      */
     @Bean
     public FilterRegistrationBean<Filter> adminFilter(
-            @Value("${app.admin-key:changeme}") String adminKey,
+            AdminKeyService adminKeyService,
             AuthService authService) {
         FilterRegistrationBean<Filter> reg = new FilterRegistrationBean<>();
         reg.setFilter((request, response, chain) -> {
@@ -62,7 +63,7 @@ public class WebConfig {
                 String token = (header != null && header.startsWith("Bearer ")) ? header.substring(7) : null;
                 allowed = authService.resolve(token).map(u -> u.isOwner()).orElse(false);
             } else {
-                allowed = adminKey.equals(req.getHeader("X-Admin-Key"));
+                allowed = adminKeyService.matches(req.getHeader("X-Admin-Key"));
             }
 
             if (allowed) {

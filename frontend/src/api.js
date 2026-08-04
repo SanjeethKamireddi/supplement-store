@@ -45,12 +45,17 @@ export const api = {
   deleteProduct: (id, key) => req(`/api/admin/products/${id}`, { method: "DELETE", adminKey: key }),
   listOrders: (key) => req("/api/admin/orders", { adminKey: key }),
   getStats: (key) => req("/api/admin/stats", { adminKey: key }),
+  changeAdminKey: (currentKey, newKey) =>
+    req("/api/admin/change-key", { method: "POST", body: { currentKey, newKey }, adminKey: currentKey }),
   setOrderStatus: (id, status, key) =>
     req(`/api/admin/orders/${id}/status`, { method: "PATCH", body: { status }, adminKey: key }),
   listCoupons: (key) => req("/api/admin/coupons", { adminKey: key }),
   createCoupon: (c, key) => req("/api/admin/coupons", { method: "POST", body: c, adminKey: key }),
   updateCoupon: (id, c, key) => req(`/api/admin/coupons/${id}`, { method: "PUT", body: c, adminKey: key }),
   deleteCoupon: (id, key) => req(`/api/admin/coupons/${id}`, { method: "DELETE", adminKey: key }),
+  recoveryAvailable: () => req("/api/recovery/available"),
+  forgotPassword: () => req("/api/recovery/forgot", { method: "POST" }),
+  resetPassword: (code, newKey) => req("/api/recovery/reset", { method: "POST", body: { code, newKey } }),
 };
 
 /** Uploads straight to Cloudinary and returns the hosted image URL. */
