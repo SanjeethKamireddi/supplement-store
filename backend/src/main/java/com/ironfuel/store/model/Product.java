@@ -20,6 +20,7 @@ public class Product {
 
     @Column(nullable = false)
     private BigDecimal price = BigDecimal.ZERO;
+    private BigDecimal mrp;   // original price; optional — when set and > price, storefront shows the discount
 
     @Column(length = 1000)
     private String imageUrl;
@@ -58,6 +59,8 @@ public class Product {
     public void setCategory(String category) { this.category = category; }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
+    public BigDecimal getMrp() { return mrp; }
+    public void setMrp(BigDecimal mrp) { this.mrp = mrp; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public String getShortDesc() { return shortDesc; }

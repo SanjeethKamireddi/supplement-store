@@ -11,6 +11,9 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+
 /** Sales totals for the owner dashboard. Day/month boundaries use IST. */
 @RestController
 @RequestMapping("/api")
@@ -39,9 +42,24 @@ public class StatsController {
                 dayCount++;
             }
         }
+        // per-coupon totals (trainer attribution): every order remembers its coupon code
+        Map<String, BigDecimal> revByCode = new LinkedHashMap<>();
+        Map<String, Integer> cntByCode = new LinkedHashMap<>();
+        for (OrderEntity o : all) {
+            if (o.getCouponCode() == null || o.getCouponCode().isBlank()) continue;
+            String c = o.getCouponCode().toUpperCase();
+            revByCode.merge(c, o.getTotal(), BigDecimal::add);
+            cntByCode.merge(c, 1, Integer::sum);
+        }
+        List<Map<String, Object>> couponStats = new ArrayList<>();
+        for (String c : revByCode.keySet()) {
+            couponStats.add(Map.of("code", c, "orders", cntByCode.get(c), "revenue", revByCode.get(c)));
+        }
+
         return Map.of(
                 "todayTotal", dayTotal, "todayOrders", dayCount,
-                "monthTotal", monthTotal, "monthOrders", monthCount
+                "monthTotal", monthTotal, "monthOrders", monthCount,
+                "couponStats", couponStats
         );
     }
 }

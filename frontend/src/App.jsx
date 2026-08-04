@@ -12,6 +12,7 @@ import "./styles.css";
 
 const BRAND = "BACK2BEAST";
 const INR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+const offPct = (p) => (p.mrp && Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0);
 
 export default function App() {
   const [products, setProducts] = useState(null);
@@ -97,7 +98,7 @@ export default function App() {
         <span><BadgePercent size={13} /> Best Prices</span>
       </div>
       <header className="ff-header">
-        <div className="ff-logo"><img src="/logo.png" alt="Back2Beast" className="ff-logo-img" /> <span>BACK<em>2</em>BEAST</span></div>
+        <div className="ff-logo"><img src="/logo.png" alt="Back2Beast Supplements" className="ff-logo-img" /></div>
         <div className="ff-header-actions">
           <div className="ff-support-wrap">
             <button className="ff-ghost" onClick={() => setSupportOpen(!supportOpen)}>
@@ -256,7 +257,11 @@ function ProductCard({ p, onOpen, onAdd }) {
         <h3 onClick={onOpen}>{p.name}</h3>
         <p className="ff-card-desc">{p.shortDesc}</p>
         <div className="ff-card-foot">
-          <span className="ff-price">{INR(p.price)}</span>
+          <span className="ff-price-wrap">
+            {offPct(p) > 0 && <s className="ff-mrp">{INR(p.mrp)}</s>}
+            <span className="ff-price">{INR(p.price)}</span>
+            {offPct(p) > 0 && <em className="ff-off">{offPct(p)}% off</em>}
+          </span>
           <button className={"ff-add" + (added ? " done" : "")} onClick={handleAdd}>
             {added ? <><Check size={16} /> Added</> : <><Plus size={16} /> Add</>}
           </button>
@@ -278,6 +283,11 @@ function ProductModal({ p, onClose, onAdd }) {
           <div className="ff-modal-info">
             {p.category && <span className="ff-tag dark">{p.category}</span>}
             <h2>{p.name}</h2>
+            <div className="ff-price-wrap">
+              {offPct(p) > 0 && <s className="ff-mrp">{INR(p.mrp)}</s>}
+              <span className="ff-price">{INR(p.price)}</span>
+              {offPct(p) > 0 && <em className="ff-off">{offPct(p)}% off</em>}
+            </div>
             <p className="ff-long">{p.longDesc || p.shortDesc}</p>
             {macros.length > 0 && (
               <div className="np small">
@@ -610,7 +620,7 @@ function Admin({ onChanged }) {
           <button className={tab === "orders" ? "on" : ""}
             onClick={() => { setTab("orders"); api.listOrders(key).then(setOrders); api.getStats(key).then(setStats); }}>Orders</button>
           <button className={tab === "coupons" ? "on" : ""}
-            onClick={() => { setTab("coupons"); api.listCoupons(key).then(setCoupons); onChanged?.(); }}>Coupons</button>
+            onClick={() => { setTab("coupons"); api.listCoupons(key).then(setCoupons); api.getStats(key).then(setStats); onChanged?.(); }}>Coupons</button>
             <button className={tab === "settings" ? "on" : ""} onClick={() => setTab("settings")}>Settings</button>
         </div>
       </div>
@@ -694,6 +704,12 @@ function Admin({ onChanged }) {
                     {c.usageLimit ? ` · ${c.usedCount}/${c.usageLimit} used` : ` · ${c.usedCount} used`}
                     {c.active ? "" : " · inactive"}
                   </span>
+                  {(() => {
+                    const st = stats?.couponStats?.find((x) => x.code === (c.code || "").toUpperCase());
+                    return st
+                      ? <p className="ff-coupon-usage">{st.orders} order{st.orders === 1 ? "" : "s"} · {INR(st.revenue)} in sales</p>
+                      : <p className="ff-coupon-usage">No orders yet</p>;
+                  })()}
                 </div>
                 <button className="ff-icon" onClick={() => setEditingCoupon(c)}><Pencil size={16} /></button>
                 <button className="ff-icon danger" onClick={async () => {
@@ -756,6 +772,8 @@ function ProductEditor({ product, onClose, onSave }) {
           <div className="ff-form-row">
             <Field label="Category" value={p.category} onChange={set("category")} placeholder="Protein" />
             <Field label="Price (₹)" value={p.price} onChange={set("price")} placeholder="2499" />
+            <Field label="Original price / MRP (₹, optional — shows struck-through with % off)"
+              value={p.mrp ?? ""} onChange={set("mrp")} placeholder="4999" />
           </div>
 
           <label className="ff-field">
@@ -794,6 +812,7 @@ function ProductEditor({ product, onClose, onSave }) {
           onClick={() => onSave({
             ...p,
             price: Number(p.price) || 0,
+            mrp: p.mrp ? Number(p.mrp) : null,
             macros: p.macros.filter((r) => r.label && r.value),
           })}>
           Save product
@@ -854,7 +873,6 @@ function ForgotPassword({ onDone }) {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [forgot, setForgot] = useState(false);
 
   const sendCode = async () => {
     setErr(""); setBusy(true);
