@@ -16,12 +16,14 @@ spring:
 # CORS: comma-separated list of allowed storefront origins.
 spring.mail:
   host: ${MAIL_HOST:smtp.gmail.com}
-  port: ${MAIL_PORT:587}
+  port: ${MAIL_PORT:465}
   username: ${MAIL_USERNAME:}
   password: ${MAIL_PASSWORD:}
   properties:
     mail.smtp.auth: true
-    mail.smtp.starttls.enable: true
+    mail.smtp.ssl.enable: true
+    mail.smtp.connectiontimeout: 10000
+    mail.smtp.timeout: 10000
 app:
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
   admin-key: ${ADMIN_KEY:changeme}
