@@ -256,3 +256,7 @@ select.ff-macro-in{appearance:none;cursor:pointer}
 .ff-price-wrap{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ff-mrp{color:var(--steel);font-size:13.5px;text-decoration:line-through}
 .ff-off{color:#178a3a;font-size:12.5px;font-weight:800;font-style:normal;background:rgba(23,138,58,.1);padding:2px 7px;border-radius:6px}
+
+.ff-link{color:var(--amber);font-weight:700;text-decoration:underline;font-size:inherit}
+.ff-how{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ff-how p{margin:4px 0;font-size:13px;color:var(--text)}

@@ -56,7 +56,16 @@ public class Product {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public void setCategory(String category) {
+        if (category == null || category.isBlank()) { this.category = null; return; }
+        // Normalize: trim, collapse spaces, Title Case — so "  mass  gainer " and "MASS GAINER" both become "Mass Gainer"
+        String[] parts = category.trim().replaceAll("\\s+", " ").toLowerCase().split(" ");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1)).append(" ");
+        }
+        this.category = sb.toString().trim();
+    }
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
     public BigDecimal getMrp() { return mrp; }

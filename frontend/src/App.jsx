@@ -94,7 +94,7 @@ export default function App() {
     <div className="ff-root">
       <div className="ff-strip">
         <span><ShieldCheck size={13} /> 100% Authentic</span>
-        <span><Truck size={13} /> Cash on Delivery</span>
+        <span><Truck size={13} /> Doorstep Delivery</span>
         <span><BadgePercent size={13} /> Best Prices</span>
       </div>
       <header className="ff-header">
@@ -232,7 +232,7 @@ function PromoPanel({ banner, onShop }) {
   return (
     <div className="ff-promo trust">
       <div className="ff-trust-item"><ShieldCheck size={20} /> <span>100% authentic products</span></div>
-      <div className="ff-trust-item"><Truck size={20} /> <span>Cash on delivery available</span></div>
+      <div className="ff-trust-item"><Truck size={20} /> <span>Pay via UPI on WhatsApp · doorstep delivery</span></div>
       <div className="ff-trust-item"><BadgePercent size={20} /> <span>Honest prices, real offers</span></div>
     </div>
   );
@@ -364,6 +364,7 @@ function Checkout({ items, total, config, onClose, onDone }) {
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState(null);    // { code, discount, total }
   const [cpErr, setCpErr] = useState("");
+  const [howOpen, setHowOpen] = useState(false);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const valid = f.customerName && f.phone.length >= 10 && f.address && f.city && f.pincode.length >= 5;
@@ -445,7 +446,7 @@ function Checkout({ items, total, config, onClose, onDone }) {
             <h2>Order placed</h2>
             {showWaButton ? (
               <>
-                <p>Thanks, {f.customerName.split(" ")[0]}! One last step — send it to the store on WhatsApp so they can confirm.</p>
+                <p>Thanks, {f.customerName.split(" ")[0]}! Send it on WhatsApp to confirm and pay via UPI — delivery follows right after.</p>
                 <a className="ff-cta full" href={waLink()} target="_blank" rel="noreferrer">
                   <Send size={16} /> Send order on WhatsApp
                 </a>
@@ -499,7 +500,17 @@ function Checkout({ items, total, config, onClose, onDone }) {
                 <Send size={16} /> {state === "sending" ? "Placing…" : "Place order"}
               </button>
             )}
-            <p className="ff-fineprint">Your order and address go straight to the store.</p>
+            <p className="ff-fineprint">
+              Payment is by UPI on WhatsApp after you order.{" "}
+              <button type="button" className="ff-link" onClick={() => setHowOpen(true)}>How it works</button>
+            </p>
+            {howOpen && (
+              <div className="ff-how" onClick={() => setHowOpen(false)}>
+                <p>1. Place your order here</p>
+                <p>2. Send it on WhatsApp — we confirm &amp; you pay via UPI</p>
+                <p>3. We send it by Rapido/Uber parcel — share the delivery OTP with the rider on arrival</p>
+              </div>
+            )}
           </>
         )}
       </div>
