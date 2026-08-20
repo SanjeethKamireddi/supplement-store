@@ -260,3 +260,12 @@ select.ff-macro-in{appearance:none;cursor:pointer}
 .ff-link{color:var(--amber);font-weight:700;text-decoration:underline;font-size:inherit}
 .ff-how{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .ff-how p{margin:4px 0;font-size:13px;color:var(--text)}
+/* product media gallery */
+.ff-media{position:relative}
+.ff-media-frame{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#000;border:0;display:block}
+iframe.ff-media-frame{aspect-ratio:16/12}
+.ff-media-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.55);color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1}
+.ff-media-nav.left{left:8px}.ff-media-nav.right{right:8px}
+.ff-media-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.ff-media-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.5);cursor:pointer}
+.ff-media-dots span.on{background:var(--amber)}

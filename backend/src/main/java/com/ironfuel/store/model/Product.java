@@ -24,7 +24,11 @@ public class Product {
 
     @Column(length = 1000)
     private String imageUrl;
-
+    // Extra media for the product popup: image URLs, .mp4/.webm video URLs, or YouTube links
+    @ElementCollection
+    @CollectionTable(name = "product_gallery")
+    @Column(name = "media_url", length = 500)
+    private List<String> gallery = new ArrayList<>();
     @Column(length = 500)
     private String shortDesc;
 
@@ -72,6 +76,8 @@ public class Product {
     public void setMrp(BigDecimal mrp) { this.mrp = mrp; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public List<String> getGallery() { return gallery; }
+    public void setGallery(List<String> gallery) { this.gallery = gallery == null ? new ArrayList<>() : gallery; }
     public String getShortDesc() { return shortDesc; }
     public void setShortDesc(String shortDesc) { this.shortDesc = shortDesc; }
     public String getLongDesc() { return longDesc; }

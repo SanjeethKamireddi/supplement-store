@@ -271,15 +271,36 @@ function ProductCard({ p, onOpen, onAdd }) {
   );
 }
 
+function Media({ url, name }) {
+  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
+  if (yt) return <iframe className="ff-media-frame" src={`https://www.youtube.com/embed/${yt[1]}`} title={name} allowFullScreen />;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) return <video className="ff-media-frame" src={url} controls playsInline />;
+  return <img className="ff-media-frame" src={url} alt={name} onError={(e) => (e.currentTarget.style.opacity = 0)} />;
+}
+
 function ProductModal({ p, onClose, onAdd }) {
   const [qty, setQty] = useState(1);
-  const macros = p.macros || [];
+  const media = [p.imageUrl, ...(p.gallery || [])].filter(Boolean);
+  const [mi, setMi] = useState(0);
   return (
     <Overlay onClose={onClose}>
       <div className="ff-modal" onClick={(e) => e.stopPropagation()}>
         <button className="ff-close" onClick={onClose}><X size={18} /></button>
         <div className="ff-modal-grid">
-          <div className="ff-modal-img"><img src={p.imageUrl} alt={p.name} /></div>
+          <div className="ff-modal-img">
+            <div className="ff-media">
+              <Media url={media[mi] || ""} name={p.name} />
+              {media.length > 1 && (
+                <>
+                  <button className="ff-media-nav left" onClick={() => setMi((mi - 1 + media.length) % media.length)}>‹</button>
+                  <button className="ff-media-nav right" onClick={() => setMi((mi + 1) % media.length)}>›</button>
+                  <div className="ff-media-dots">
+                    {media.map((_, i) => <span key={i} className={i === mi ? "on" : ""} onClick={() => setMi(i)} />)}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
           <div className="ff-modal-info">
             {p.category && <span className="ff-tag dark">{p.category}</span>}
             <h2>{p.name}</h2>
@@ -289,19 +310,6 @@ function ProductModal({ p, onClose, onAdd }) {
               {offPct(p) > 0 && <em className="ff-off">{offPct(p)}% off</em>}
             </div>
             <p className="ff-long">{p.longDesc || p.shortDesc}</p>
-            {macros.length > 0 && (
-              <div className="np small">
-                <div className="np-title">Supplement Facts</div>
-                <div className="np-rule thick" />
-                {macros.map((m, i) => (
-                  <React.Fragment key={i}>
-                    <div className="np-row"><span>{m.label}</span><span>{m.value}</span></div>
-                    {i < macros.length - 1 && <div className="np-rule" />}
-                  </React.Fragment>
-                ))}
-                <div className="np-rule thick" />
-              </div>
-            )}
             <div className="ff-modal-buy">
               <div className="ff-stepper">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))}><Minus size={16} /></button>
@@ -646,7 +654,7 @@ function Admin({ onChanged }) {
       {tab === "products" && (
         <>
           <button className="ff-cta" onClick={() => setEditing({
-            id: "", name: "", category: "", price: "", imageUrl: "", shortDesc: "", longDesc: "", macros: [],
+            id: "", name: "", category: "", price: "", imageUrl: "", shortDesc: "", longDesc: "", gallery: [],
           })}>
             <Plus size={16} /> Add product
           </button>
@@ -748,18 +756,10 @@ function Admin({ onChanged }) {
 }
 
 function ProductEditor({ product, onClose, onSave }) {
-  const [p, setP] = useState({
-    ...product,
-    macros: product.macros?.length ? product.macros : [{ label: "", value: "" }],
-  });
+  const [p, setP] = useState({ ...product, gallery: product.gallery || [] });
   const [uploading, setUploading] = useState(false);
   const [upErr, setUpErr] = useState("");
   const set = (k) => (e) => setP({ ...p, [k]: e.target.value });
-  const setMacro = (i, field) => (e) => {
-    const m = p.macros.map((r) => ({ ...r }));
-    m[i][field] = e.target.value;
-    setP({ ...p, macros: m });
-  };
   const valid = p.name && p.price && p.shortDesc;
 
   const pickFile = async (e) => {
@@ -807,24 +807,19 @@ function ProductEditor({ product, onClose, onSave }) {
 
           <Field label="Short description (card)" value={p.shortDesc} onChange={set("shortDesc")} placeholder="24g protein per scoop." />
           <Field label="Full description" value={p.longDesc} onChange={set("longDesc")} area placeholder="What it is, who it's for…" />
-          <div className="ff-macro-head"><span>Supplement facts (optional)</span>
-            <button className="ff-mini" onClick={() => setP({ ...p, macros: [...p.macros, { label: "", value: "" }] })}>
-              <Plus size={12} /> Row
-            </button>
+          <div className="ff-field">
+            <label>Gallery — more photos &amp; videos (one URL per line, optional)</label>
+            <textarea className="ff-gallery-in" rows={3} value={(p.gallery || []).join("\n")}
+              onChange={(e) => setP({ ...p, gallery: e.target.value.split("\n") })}
+              placeholder={"https://...jpg\nhttps://...mp4\nhttps://youtube.com/watch?v=..."} />
           </div>
-          {p.macros.map((row, i) => (
-            <div className="ff-form-row" key={i}>
-              <input className="ff-macro-in" value={row.label} placeholder="Protein" onChange={setMacro(i, "label")} />
-              <input className="ff-macro-in" value={row.value} placeholder="24 g" onChange={setMacro(i, "value")} />
-            </div>
-          ))}
         </div>
         <button className="ff-cta full" disabled={!valid}
           onClick={() => onSave({
             ...p,
             price: Number(p.price) || 0,
             mrp: p.mrp ? Number(p.mrp) : null,
-            macros: p.macros.filter((r) => r.label && r.value),
+            gallery: (p.gallery || []).map((x) => x.trim()).filter(Boolean),
           })}>
           Save product
         </button>
