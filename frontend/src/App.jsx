@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth, authEnabled } from "./firebase";
-import { api, uploadImage } from "./api";
+import { api, uploadImage,  } from "./api";
 import SignIn from "./SignIn";
 import "./styles.css";
 

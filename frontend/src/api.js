@@ -74,3 +74,15 @@ export async function uploadImage(file) {
   const data = await res.json();
   return data.secure_url;
 }
+export async function uploadMedia(file) {
+  const cloud = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+  const preset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+  if (!cloud || !preset) throw new Error("Upload isn't configured yet — see README");
+  const kind = file.type?.startsWith("video") ? "video" : "image";
+  const body = new FormData();
+  body.append("file", file);
+  body.append("upload_preset", preset);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/${kind}/upload`, { method: "POST", body });
+  if (!res.ok) throw new Error("Upload failed — try a smaller file");
+  return (await res.json()).secure_url;
+}

@@ -25,7 +25,7 @@ public class Product {
     @Column(length = 1000)
     private String imageUrl;
     // Extra media for the product popup: image URLs, .mp4/.webm video URLs, or YouTube links
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "product_gallery")
     @Column(name = "media_url", length = 500)
     private List<String> gallery = new ArrayList<>();
