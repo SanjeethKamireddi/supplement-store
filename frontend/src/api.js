@@ -34,6 +34,10 @@ export const api = {
   me: () => req("/api/me"),
   listProducts: () => req("/api/products"),
   listActiveCoupons: () => req("/api/coupons/active"),
+  listReviews: (productId) => req(`/api/products/${productId}/reviews`),
+  addReview: (productId, body) => req(`/api/products/${productId}/reviews`, { method: "POST", body }),
+  getReviewSummary: () => req("/api/reviews/summary"),
+  deleteReview: (id, key) => req(`/api/admin/reviews/${id}`, { method: "DELETE", adminKey: key }),
   validateCoupon: (code, items) => req("/api/coupons/validate", { method: "POST", body: { code, items } }),
   createPaymentOrder: (items, couponCode) =>
     req("/api/payments/create-order", { method: "POST", body: { items, couponCode } }),

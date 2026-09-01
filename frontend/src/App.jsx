@@ -6,13 +6,14 @@ import {
 } from "lucide-react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth, authEnabled } from "./firebase";
-import { api, uploadImage,  } from "./api";
+import { api, uploadImage, uploadMedia } from "./api";
 import SignIn from "./SignIn";
 import "./styles.css";
 
 const BRAND = "BACK2BEAST";
 const INR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const offPct = (p) => (p.mrp && Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0);
+const roundHalf = (n) => Math.round(n * 2) / 2;
 
 export default function App() {
   const [products, setProducts] = useState(null);
@@ -26,6 +27,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("All");
   const [banner, setBanner] = useState([]);
+  const [reviewSummary, setReviewSummary] = useState({});
 
   const [toast, setToast] = useState("");
   const toastTimer = useRef();
@@ -44,6 +46,7 @@ export default function App() {
   const load = () => {
     api.listProducts().then(setProducts).catch((e) => setErr(e.message));
     api.listActiveCoupons().then(setBanner).catch(() => {});
+    api.getReviewSummary().then(setReviewSummary).catch(() => {});
   };
 
   useEffect(() => {
@@ -163,7 +166,7 @@ export default function App() {
             {!products && !err && <p className="ff-empty">Loading…</p>}
             <div className="ff-grid">
               {shown.map((p) => (
-                <ProductCard key={p.id} p={p} onOpen={() => setActive(p)} onAdd={() => addToCart(p.id)} />
+                <ProductCard key={p.id} p={p} summary={reviewSummary[p.id]} onOpen={() => setActive(p)} onAdd={() => addToCart(p.id)} />
               ))}
             </div>
             {products && shown.length === 0 && <p className="ff-empty">Nothing here yet.</p>}
@@ -178,7 +181,9 @@ export default function App() {
       )}
 
       {active && (
-        <ProductModal p={active} onClose={() => setActive(null)}
+        <ProductModal p={active} summary={reviewSummary[active.id]}
+          onReviewed={() => api.getReviewSummary().then(setReviewSummary)}
+          onClose={() => setActive(null)}
           onAdd={(qty) => { addToCart(active.id, qty); setActive(null); setCartOpen(true); }} />
       )}
       {cartOpen && (
@@ -238,7 +243,19 @@ function PromoPanel({ banner, onShop }) {
   );
 }
 
-function ProductCard({ p, onOpen, onAdd }) {
+function Stars({ value, size = 14 }) {
+  const full = Math.floor(value);
+  const half = value - full >= 0.5;
+  return (
+    <span className="ff-stars" style={{ fontSize: size }}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span key={i} className={i < full ? "on" : i === full && half ? "half" : ""}>★</span>
+      ))}
+    </span>
+  );
+}
+
+function ProductCard({ p, summary, onOpen, onAdd }) {
   const [added, setAdded] = useState(false);
 
   const handleAdd = () => {
@@ -255,6 +272,12 @@ function ProductCard({ p, onOpen, onAdd }) {
       </button>
       <div className="ff-card-body">
         <h3 onClick={onOpen}>{p.name}</h3>
+        {summary && (
+          <div className="ff-rating-row">
+            <Stars value={summary.avg} />
+            <span>{summary.avg} · {summary.count} review{summary.count === 1 ? "" : "s"}</span>
+          </div>
+        )}
         <p className="ff-card-desc">{p.shortDesc}</p>
         <div className="ff-card-foot">
           <span className="ff-price-wrap">
@@ -278,10 +301,21 @@ function Media({ url, name }) {
   return <img className="ff-media-frame" src={url} alt={name} onError={(e) => (e.currentTarget.style.opacity = 0)} />;
 }
 
-function ProductModal({ p, onClose, onAdd }) {
+function ProductModal({ p, summary, onReviewed, onClose, onAdd }) {
   const [qty, setQty] = useState(1);
   const media = [p.imageUrl, ...(p.gallery || [])].filter(Boolean);
   const [mi, setMi] = useState(0);
+  const [reviews, setReviews] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => { api.listReviews(p.id).then(setReviews).catch(() => setReviews([])); }, [p.id]);
+
+  const handleNewReview = (r) => {
+    setReviews((prev) => [r, ...(prev || [])]);
+    setShowForm(false);
+    onReviewed?.();
+  };
+
   return (
     <Overlay onClose={onClose}>
       <div className="ff-modal" onClick={(e) => e.stopPropagation()}>
@@ -310,6 +344,12 @@ function ProductModal({ p, onClose, onAdd }) {
               {offPct(p) > 0 && <em className="ff-off">{offPct(p)}% off</em>}
             </div>
             <p className="ff-long">{p.longDesc || p.shortDesc}</p>
+            {summary && (
+              <div className="ff-rating-row modal">
+                <Stars value={summary.avg} size={17} />
+                <span>{summary.avg} out of 5 · {summary.count} review{summary.count === 1 ? "" : "s"}</span>
+              </div>
+            )}
             <div className="ff-modal-buy">
               <div className="ff-stepper">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))}><Minus size={16} /></button>
@@ -320,8 +360,66 @@ function ProductModal({ p, onClose, onAdd }) {
             </div>
           </div>
         </div>
+
+        <div className="ff-reviews">
+          <div className="ff-reviews-head">
+            <h3>Reviews</h3>
+            {!showForm && <button className="ff-mini" onClick={() => setShowForm(true)}>Write a review</button>}
+          </div>
+          {showForm && <ReviewForm productId={p.id} onDone={handleNewReview} onCancel={() => setShowForm(false)} />}
+          {reviews === null && <p className="ff-empty">Loading…</p>}
+          {reviews?.length === 0 && !showForm && <p className="ff-empty">No reviews yet — be the first.</p>}
+          {reviews?.map((r) => (
+            <div className="ff-review" key={r.id}>
+              <div className="ff-review-top">
+                <b>{r.customerName}</b>
+                <Stars value={r.rating} />
+              </div>
+              {r.comment && <p>{r.comment}</p>}
+              <span className="ff-review-date">{new Date(r.createdAt).toLocaleDateString("en-IN")}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </Overlay>
+  );
+}
+
+function ReviewForm({ productId, onDone, onCancel }) {
+  const [name, setName] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const submit = async () => {
+    if (!name.trim()) return setErr("Enter your name.");
+    setErr(""); setBusy(true);
+    try {
+      const r = await api.addReview(productId, { customerName: name.trim(), rating, comment: comment.trim() });
+      onDone(r);
+    } catch (e) { setErr(e.message || "Couldn't post review"); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="ff-review-form">
+      <Field label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Priya" />
+      <label className="ff-field">
+        <span>Rating</span>
+        <span className="ff-star-pick">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <span key={n} className={n <= rating ? "on" : ""} onClick={() => setRating(n)}>★</span>
+          ))}
+        </span>
+      </label>
+      <Field label="Comment (optional)" area value={comment} onChange={(e) => setComment(e.target.value)} placeholder="How was it?" />
+      {err && <p className="ff-err">{err}</p>}
+      <div className="ff-review-form-actions">
+        <button className="ff-cta" disabled={busy} onClick={submit}>{busy ? "Posting…" : "Post review"}</button>
+        <button className="ff-ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
   );
 }
 
