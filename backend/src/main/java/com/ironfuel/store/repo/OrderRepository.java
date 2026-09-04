@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface OrderRepository extends JpaRepository<OrderEntity, String> {
     List<OrderEntity> findAllByOrderByCreatedAtDesc();
+    List<OrderEntity> findByPhone(String phone);
 }

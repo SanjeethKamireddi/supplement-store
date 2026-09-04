@@ -387,6 +387,7 @@ function ProductModal({ p, summary, onReviewed, onClose, onAdd }) {
 
 function ReviewForm({ productId, onDone, onCancel }) {
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -394,17 +395,25 @@ function ReviewForm({ productId, onDone, onCancel }) {
 
   const submit = async () => {
     if (!name.trim()) return setErr("Enter your name.");
+    if (phone.trim().length < 10) return setErr("Enter the phone number you ordered with.");
     setErr(""); setBusy(true);
     try {
-      const r = await api.addReview(productId, { customerName: name.trim(), rating, comment: comment.trim() });
+      const r = await api.addReview(productId, {
+        customerName: name.trim(), phone: phone.trim(), rating, comment: comment.trim(),
+      });
       onDone(r);
-    } catch (e) { setErr(e.message || "Couldn't post review"); }
-    finally { setBusy(false); }
+    } catch (e) {
+      const msg = e.message || "";
+      if (msg.toLowerCase().includes("already reviewed")) setErr("You've already reviewed this product.");
+      else if (msg.toLowerCase().includes("only customers")) setErr("Only customers who've ordered this product can review it.");
+      else setErr(msg || "Couldn't post review");
+    } finally { setBusy(false); }
   };
 
   return (
     <div className="ff-review-form">
       <Field label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Priya" />
+      <Field label="Phone number you ordered with" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
       <label className="ff-field">
         <span>Rating</span>
         <span className="ff-star-pick">

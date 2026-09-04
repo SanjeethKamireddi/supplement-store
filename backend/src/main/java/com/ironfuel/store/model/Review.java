@@ -1,5 +1,6 @@
 package com.ironfuel.store.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -25,6 +26,9 @@ public class Review {
 
     private Instant createdAt = Instant.now();
 
+    @Column(nullable = false)
+    private String phone;
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
     public String getProductId() { return productId; }
@@ -37,4 +41,7 @@ public class Review {
     public void setComment(String comment) { this.comment = comment; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    @JsonIgnore
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 }
