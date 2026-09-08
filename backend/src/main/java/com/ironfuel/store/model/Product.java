@@ -39,6 +39,7 @@ public class Product {
     @CollectionTable(name = "product_macros", joinColumns = @JoinColumn(name = "product_id"))
     private List<Macro> macros = new ArrayList<>();
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean outOfStock = false;
 
     @Embeddable
