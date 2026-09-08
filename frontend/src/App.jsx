@@ -265,10 +265,11 @@ function ProductCard({ p, summary, onOpen, onAdd }) {
   };
 
   return (
-    <article className="ff-card">
+    <article className={"ff-card" + (p.outOfStock ? " ff-oos" : "")}>
       <button className="ff-card-img" onClick={onOpen} aria-label={`View ${p.name}`}>
         <img src={p.imageUrl} alt={p.name} onError={(e) => (e.currentTarget.style.opacity = 0)} />
         {p.category && <span className="ff-tag">{p.category}</span>}
+        {p.outOfStock && <span className="ff-oos-ribbon">Out of Stock</span>}
       </button>
       <div className="ff-card-body">
         <h3 onClick={onOpen}>{p.name}</h3>
@@ -285,8 +286,8 @@ function ProductCard({ p, summary, onOpen, onAdd }) {
             <span className="ff-price">{INR(p.price)}</span>
             {offPct(p) > 0 && <em className="ff-off">{offPct(p)}% off</em>}
           </span>
-          <button className={"ff-add" + (added ? " done" : "")} onClick={handleAdd}>
-            {added ? <><Check size={16} /> Added</> : <><Plus size={16} /> Add</>}
+          <button className={"ff-add" + (added ? " done" : "")} onClick={handleAdd} disabled={p.outOfStock}>
+            {p.outOfStock ? "Out of stock" : added ? <><Check size={16} /> Added</> : <><Plus size={16} /> Add</>}
           </button>
         </div>
       </div>
@@ -356,7 +357,9 @@ function ProductModal({ p, summary, onReviewed, onClose, onAdd }) {
                 <span>{qty}</span>
                 <button onClick={() => setQty((q) => q + 1)}><Plus size={16} /></button>
               </div>
-              <button className="ff-cta full" onClick={() => onAdd(qty)}>Add to cart — {INR(p.price * qty)}</button>
+              <button className="ff-cta full" onClick={() => onAdd(qty)} disabled={p.outOfStock}>
+                {p.outOfStock ? "Out of stock" : `Add to cart — ${INR(p.price * qty)}`}
+              </button>
             </div>
           </div>
         </div>
@@ -920,6 +923,11 @@ function ProductEditor({ product, onClose, onSave }) {
               onChange={(e) => setP({ ...p, gallery: e.target.value.split("\n") })}
               placeholder={"https://...jpg\nhttps://...mp4\nhttps://youtube.com/watch?v=..."} />
           </div>
+          <label className="ff-check">
+            <input type="checkbox" checked={p.outOfStock || false}
+              onChange={(e) => setP({ ...p, outOfStock: e.target.checked })} />
+            <span>Out of stock</span>
+          </label>
         </div>
         <button className="ff-cta full" disabled={!valid}
           onClick={() => onSave({
@@ -927,6 +935,7 @@ function ProductEditor({ product, onClose, onSave }) {
             price: Number(p.price) || 0,
             mrp: p.mrp ? Number(p.mrp) : null,
             gallery: (p.gallery || []).map((x) => x.trim()).filter(Boolean),
+            outOfStock: p.outOfStock || false,
           })}>
           Save product
         </button>

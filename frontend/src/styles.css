@@ -64,6 +64,8 @@ input,textarea{font-family:inherit}
 .ff-card:hover .ff-card-img img{transform:scale(1.05)}
 .ff-tag{position:absolute;top:10px;left:10px;background:rgba(20,20,15,.82);color:var(--paper);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:6px}
 .ff-tag.dark{position:static;display:inline-block;background:var(--panel2);color:var(--amber);margin-bottom:10px}
+.ff-card.ff-oos{opacity:.72}
+.ff-oos-ribbon{position:absolute;top:14px;left:-32px;width:150px;background:#c0392b;color:#fff;font-size:11px;font-weight:800;letter-spacing:.05em;text-align:center;padding:5px 0;transform:rotate(-40deg);box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .ff-card-body{padding:15px;display:flex;flex-direction:column;gap:7px;flex:1}
 .ff-card-body h3{font-family:var(--font-d);font-weight:800;font-size:16px;margin:0;line-height:1.2;color:var(--paper);cursor:pointer}
 .ff-card-desc{font-size:13px;color:var(--steel);line-height:1.45;margin:0;flex:1}
@@ -71,6 +73,7 @@ input,textarea{font-family:inherit}
 .ff-price{font-family:var(--font-d);font-weight:900;font-size:19px;color:var(--paper)}
 .ff-add{display:inline-flex;align-items:center;gap:5px;background:var(--amber);color:#fff;font-weight:800;font-size:13px;padding:9px 13px;border-radius:9px}
 .ff-add:hover{background:var(--amber-d)}
+.ff-add:disabled,.ff-cta:disabled{background:var(--steel);color:#fff;cursor:not-allowed;opacity:.7}
 .ff-empty{color:var(--steel);text-align:center;padding:40px}
 .ff-foot{text-align:center;color:var(--steel);font-size:12.5px;padding:26px;border-top:1px solid var(--line)}
 

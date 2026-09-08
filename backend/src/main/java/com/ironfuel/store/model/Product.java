@@ -39,6 +39,8 @@ public class Product {
     @CollectionTable(name = "product_macros", joinColumns = @JoinColumn(name = "product_id"))
     private List<Macro> macros = new ArrayList<>();
 
+    private boolean outOfStock = false;
+
     @Embeddable
     public static class Macro {
         private String label;
@@ -84,4 +86,6 @@ public class Product {
     public void setLongDesc(String longDesc) { this.longDesc = longDesc; }
     public List<Macro> getMacros() { return macros; }
     public void setMacros(List<Macro> macros) { this.macros = macros; }
+    public boolean isOutOfStock() { return outOfStock; }
+    public void setOutOfStock(boolean outOfStock) { this.outOfStock = outOfStock; }
 }
