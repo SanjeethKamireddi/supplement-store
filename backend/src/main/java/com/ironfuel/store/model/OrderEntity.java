@@ -64,6 +64,7 @@ public class OrderEntity {
         private String productName;
         private BigDecimal unitPrice = BigDecimal.ZERO;
         private int qty;
+        private String flavour;   // optional — which flavour was picked, if any
 
         public String getId() { return id; }
         public String getProductId() { return productId; }
@@ -74,6 +75,8 @@ public class OrderEntity {
         public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
         public int getQty() { return qty; }
         public void setQty(int qty) { this.qty = qty; }
+        public String getFlavour() { return flavour; }
+        public void setFlavour(String flavour) { this.flavour = flavour; }
     }
 
     // getters / setters

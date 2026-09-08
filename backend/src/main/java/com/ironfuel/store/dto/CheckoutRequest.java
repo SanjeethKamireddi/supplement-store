@@ -32,5 +32,6 @@ public class CheckoutRequest {
     public static class Line {
         @NotBlank public String productId;
         public int qty;
+        public String flavour;
     }
 }

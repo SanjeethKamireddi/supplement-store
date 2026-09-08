@@ -42,6 +42,11 @@ public class Product {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean outOfStock = false;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "product_flavours")
+    @Column(name = "flavour_name", length = 100)
+    private List<String> flavours = new ArrayList<>();
+
     @Embeddable
     public static class Macro {
         private String label;
@@ -89,4 +94,6 @@ public class Product {
     public void setMacros(List<Macro> macros) { this.macros = macros; }
     public boolean isOutOfStock() { return outOfStock; }
     public void setOutOfStock(boolean outOfStock) { this.outOfStock = outOfStock; }
+    public List<String> getFlavours() { return flavours; }
+    public void setFlavours(List<String> flavours) { this.flavours = flavours == null ? new ArrayList<>() : flavours; }
 }

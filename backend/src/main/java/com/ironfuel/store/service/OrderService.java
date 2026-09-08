@@ -54,6 +54,7 @@ public class OrderService {
             item.setProductName(p.getName());
             item.setUnitPrice(p.getPrice());      // price comes from DB, not the client
             item.setQty(line.qty);
+            item.setFlavour(line.flavour);
             order.getItems().add(item);
 
             total = total.add(p.getPrice().multiply(BigDecimal.valueOf(line.qty)));

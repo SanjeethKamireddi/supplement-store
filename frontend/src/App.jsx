@@ -20,6 +20,7 @@ export default function App() {
   const [config, setConfig] = useState({ razorpayEnabled: false, razorpayKeyId: "" });
   const [err, setErr] = useState("");
   const [cart, setCart] = useState({});
+  const [flavourChoices, setFlavourChoices] = useState({});
   const [view, setView] = useState("shop");
   const [active, setActive] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -71,14 +72,15 @@ export default function App() {
   const cartItems = useMemo(() => {
     if (!products) return [];
     return Object.entries(cart)
-      .map(([id, qty]) => ({ ...products.find((p) => p.id === id), qty }))
+      .map(([id, qty]) => ({ ...products.find((p) => p.id === id), qty, flavour: flavourChoices[id] }))
       .filter((x) => x.id);
-  }, [cart, products]);
+  }, [cart, products, flavourChoices]);
   const cartCount = Object.values(cart).reduce((a, b) => a + b, 0);
   const cartTotal = cartItems.reduce((a, x) => a + x.price * x.qty, 0);
 
-  const addToCart = (id, qty = 1) => {
+  const addToCart = (id, qty = 1, flavour) => {
     setCart((c) => ({ ...c, [id]: (c[id] || 0) + qty }));
+    if (flavour) setFlavourChoices((f) => ({ ...f, [id]: flavour }));
     const p = products?.find((x) => x.id === id);
     showToast(p ? `${p.name} — added to cart` : "Added to cart");
   };
@@ -184,7 +186,7 @@ export default function App() {
         <ProductModal p={active} summary={reviewSummary[active.id]}
           onReviewed={() => api.getReviewSummary().then(setReviewSummary)}
           onClose={() => setActive(null)}
-          onAdd={(qty) => { addToCart(active.id, qty); setActive(null); setCartOpen(true); }} />
+          onAdd={(qty, flavour) => { addToCart(active.id, qty, flavour); setActive(null); setCartOpen(true); }} />
       )}
       {cartOpen && (
         <CartDrawer items={cartItems} total={cartTotal} onClose={() => setCartOpen(false)}
@@ -259,6 +261,7 @@ function ProductCard({ p, summary, onOpen, onAdd }) {
   const [added, setAdded] = useState(false);
 
   const handleAdd = () => {
+    if (p.flavours?.length > 0) { onOpen(); return; }
     onAdd();
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
@@ -304,6 +307,7 @@ function Media({ url, name }) {
 
 function ProductModal({ p, summary, onReviewed, onClose, onAdd }) {
   const [qty, setQty] = useState(1);
+  const [flavour, setFlavour] = useState(p.flavours?.[0] || "");
   const media = [p.imageUrl, ...(p.gallery || [])].filter(Boolean);
   const [mi, setMi] = useState(0);
   const [reviews, setReviews] = useState(null);
@@ -351,13 +355,25 @@ function ProductModal({ p, summary, onReviewed, onClose, onAdd }) {
                 <span>{summary.avg} out of 5 · {summary.count} review{summary.count === 1 ? "" : "s"}</span>
               </div>
             )}
+            {p.flavours?.length > 0 && (
+              <div className="ff-flavours">
+                <span className="ff-flavours-label">Flavour</span>
+                <div className="ff-flavour-chips">
+                  {p.flavours.map((f) => (
+                    <button key={f} type="button" className={"ff-chip" + (flavour === f ? " on" : "")}
+                      onClick={() => setFlavour(f)}>{f}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="ff-modal-buy">
               <div className="ff-stepper">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))}><Minus size={16} /></button>
                 <span>{qty}</span>
                 <button onClick={() => setQty((q) => q + 1)}><Plus size={16} /></button>
               </div>
-              <button className="ff-cta full" onClick={() => onAdd(qty)} disabled={p.outOfStock}>
+              <button className="ff-cta full" onClick={() => onAdd(qty, flavour)}
+                disabled={p.outOfStock || (p.flavours?.length > 0 && !flavour)}>
                 {p.outOfStock ? "Out of stock" : `Add to cart — ${INR(p.price * qty)}`}
               </button>
             </div>
@@ -453,6 +469,7 @@ function CartDrawer({ items, total, onClose, onQty, onCheckout }) {
                   <img src={it.imageUrl} alt="" />
                   <div className="ff-line-mid">
                     <p className="ff-line-name">{it.name}</p>
+                    {it.flavour && <p className="ff-line-flavour">{it.flavour}</p>}
                     <p className="ff-line-price">{INR(it.price)}</p>
                     <div className="ff-stepper sm">
                       <button onClick={() => onQty(it.id, it.qty - 1)}><Minus size={14} /></button>
@@ -486,7 +503,7 @@ function Checkout({ items, total, config, onClose, onDone }) {
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const valid = f.customerName && f.phone.length >= 10 && f.address && f.city && f.pincode.length >= 5;
-  const lines = () => items.map((it) => ({ productId: it.id, qty: it.qty }));
+  const lines = () => items.map((it) => ({ productId: it.id, qty: it.qty, flavour: it.flavour || null }));
   const payable = applied ? applied.total : total;
 
   const applyCoupon = async () => {
@@ -800,7 +817,7 @@ function Admin({ onChanged }) {
             <div className="ff-order" key={o.id}>
               <div className="ff-order-top"><b>{o.customerName}</b><span>{INR(o.total)}</span></div>
               <p>{o.phone} · {new Date(o.createdAt).toLocaleString("en-IN")}</p>
-              <p>{o.items.map((it) => `${it.qty}× ${it.productName}`).join(", ")}</p>
+              <p>{o.items.map((it) => `${it.qty}× ${it.productName}${it.flavour ? ` (${it.flavour})` : ""}`).join(", ")}</p>
               <p>{o.address}{o.city ? ", " + o.city : ""}{o.pincode ? " — " + o.pincode : ""}</p>
               {o.couponCode && <p>Coupon {o.couponCode} · −{INR(o.discount)}</p>}
               {o.note && <p>Note: {o.note}</p>}
@@ -896,6 +913,10 @@ function ProductEditor({ product, onClose, onSave }) {
             <Field label="Original price / MRP (₹, optional — shows struck-through with % off)"
               value={p.mrp ?? ""} onChange={set("mrp")} placeholder="4999" />
           </div>
+          <Field label="Flavours (comma-separated, optional)"
+            value={(p.flavours || []).join(", ")}
+            onChange={(e) => setP({ ...p, flavours: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
+            placeholder="Chocolate, Vanilla, Mango" />
 
           <label className="ff-field">
             <span>Product image</span>
@@ -917,12 +938,6 @@ function ProductEditor({ product, onClose, onSave }) {
 
           <Field label="Short description (card)" value={p.shortDesc} onChange={set("shortDesc")} placeholder="24g protein per scoop." />
           <Field label="Full description" value={p.longDesc} onChange={set("longDesc")} area placeholder="What it is, who it's for…" />
-          <div className="ff-field">
-            <label>Gallery — more photos &amp; videos (one URL per line, optional)</label>
-            <textarea className="ff-gallery-in" rows={3} value={(p.gallery || []).join("\n")}
-              onChange={(e) => setP({ ...p, gallery: e.target.value.split("\n") })}
-              placeholder={"https://...jpg\nhttps://...mp4\nhttps://youtube.com/watch?v=..."} />
-          </div>
           <label className="ff-check">
             <input type="checkbox" checked={p.outOfStock || false}
               onChange={(e) => setP({ ...p, outOfStock: e.target.checked })} />
@@ -936,6 +951,7 @@ function ProductEditor({ product, onClose, onSave }) {
             mrp: p.mrp ? Number(p.mrp) : null,
             gallery: (p.gallery || []).map((x) => x.trim()).filter(Boolean),
             outOfStock: p.outOfStock || false,
+            flavours: p.flavours || [],
           })}>
           Save product
         </button>
